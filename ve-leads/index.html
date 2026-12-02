@@ -1,0 +1,1404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VE Leads</title>
+<link rel="icon" href="assets/ve-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<style>
+html{color-scheme:light}
+/* Theme tokens. Defaults = "Clean white + coral"; the Theme picker overrides them (see THEMES in the script). */
+:root{
+  --brand:#EF4C3F;
+  --bg:#ffffff; --panel:#ffffff; --ink:#222222; --muted:#717171; --line:#EBEBEB; --line2:#DDDDDD;
+  --accent:#EF4C3F; --accent-ink:#ffffff; --accent-soft:#FDECEA; --accent-text:#B3261E;
+  --hdr-bg:#ffffff; --hdr-ink:#222222; --hdr-muted:#717171; --hdr-line:#EBEBEB; --hdr-ctl:#F7F7F7;
+  --thead:#F7F7F7; --hover:#FAFAFA; --sel:#FFF6E5; --map-bg:#EAF1F6; --state:#F4F4F2; --stateLine:#CFCFCA;
+  --tip-bg:#222222; --notice-bg:#FFF8E6; --notice-ink:#6D5300; --notice-line:#F3E2A6;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;}
+body{display:flex;flex-direction:column;height:100vh;overflow:hidden;background:var(--bg);color:var(--ink);font:13px/1.4 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+button,select,input{font:inherit;color:inherit}
+
+/* ---------- header ---------- */
+header{display:flex;align-items:center;gap:12px;padding:10px 20px;background:var(--hdr-bg);color:var(--hdr-ink);border-bottom:1px solid var(--hdr-line);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit}
+.brand img{width:32px;height:32px;border-radius:8px;display:block}
+header h1{font-size:17px;margin:0;font-weight:700;letter-spacing:-.2px}
+header .sub{color:var(--hdr-muted);font-size:12px}
+.parent-tag{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--hdr-muted);border:1px dashed var(--hdr-line);border-radius:999px;padding:2px 9px 2px 3px;white-space:nowrap}
+.parent-tag img{width:16px;height:16px;border-radius:4px}
+.parent-tag b{color:var(--hdr-ink);font-weight:600}
+header .spacer{flex:1}
+.hctl{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--hdr-muted);white-space:nowrap}
+.hctl select{height:28px;border:1px solid var(--hdr-line);background:var(--hdr-ctl);color:var(--hdr-ink);border-radius:8px;padding:0 6px;cursor:pointer}
+.pill{background:var(--hdr-ctl);color:var(--hdr-muted);border:1px solid var(--hdr-line);border-radius:999px;padding:4px 11px;font-size:12px;white-space:nowrap}
+.notice{background:var(--notice-bg);border-bottom:1px solid var(--notice-line);color:var(--notice-ink);padding:6px 20px;font-size:12px}
+.notice b{font-weight:700}
+
+/* ---------- toolbar (Airbnb-style: search + Filters button + chips) ---------- */
+.toolbar{display:flex;gap:10px;align-items:center;padding:12px 20px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.search{display:flex;align-items:center;gap:8px;height:40px;border:1px solid var(--line2);border-radius:999px;padding:0 6px 0 16px;width:min(380px,100%);box-shadow:0 1px 2px rgba(0,0,0,.08),0 4px 12px rgba(0,0,0,.05);background:var(--panel)}
+.search input{border:0;outline:0;flex:1;background:transparent;height:100%;min-width:0}
+.search .go{width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.btn{height:36px;border:1px solid var(--line2);background:var(--panel);border-radius:999px;padding:0 14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.btn:hover{border-color:var(--ink)}
+.btn.sq{border-radius:10px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.locked{background:var(--panel);color:var(--ink);border-color:var(--line2)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn .dot{min-width:18px;height:18px;border-radius:999px;background:var(--ink);color:var(--panel);font-size:11px;display:inline-flex;align-items:center;justify-content:center;padding:0 5px}
+.btn .dot[hidden]{display:none}
+.btn.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;height:30px;border:1px solid var(--line2);border-radius:999px;padding:0 6px 0 12px;font-size:12px;background:var(--panel);white-space:nowrap}
+.chip button{border:0;background:var(--thead);width:20px;height:20px;border-radius:50%;cursor:pointer;line-height:1;color:var(--muted)}
+.chip button:hover{background:var(--line2);color:var(--ink)}
+.sortsel{height:36px;border:1px solid var(--line2);border-radius:999px;padding:0 10px;background:var(--panel);cursor:pointer;font-weight:600}
+.count{color:var(--muted);margin-left:auto;white-space:nowrap}
+.tb-right{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+/* ---------- popovers & dialogs ---------- */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;z-index:30;padding:16px}
+.overlay.open{display:flex}
+.dialog{background:var(--panel);color:var(--ink);border-radius:16px;width:min(680px,100%);max-height:calc(100vh - 48px);display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.dialog .dh{display:flex;align-items:center;justify-content:center;position:relative;padding:16px;border-bottom:1px solid var(--line);font-weight:700;font-size:15px}
+.dialog .dh .x{position:absolute;left:12px;top:10px;width:32px;height:32px;border-radius:50%;border:0;background:none;font-size:18px;cursor:pointer}
+.dialog .dh .x:hover{background:var(--thead)}
+.dialog .db{overflow:auto;padding:4px 24px}
+.dialog .df{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;border-top:1px solid var(--line)}
+.fsec{padding:18px 0;border-bottom:1px solid var(--line)}
+.fsec:last-child{border-bottom:0}
+.fsec h4{margin:0 0 4px;font-size:16px;font-weight:700}
+.fsec .sub{color:var(--muted);font-size:12px;margin:0 0 12px}
+.fsec h4 a{float:right;font-size:12px;font-weight:600;color:var(--ink);text-decoration:underline;cursor:pointer}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:12px;overflow:hidden}
+.seg button{border:0;background:var(--panel);padding:9px 16px;cursor:pointer;border-right:1px solid var(--line2)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--ink);color:var(--panel)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.fld label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+.fld select{width:100%;height:42px;border:1px solid var(--line2);border-radius:10px;padding:0 10px;background:var(--panel)}
+.tchips{display:flex;flex-wrap:wrap;gap:8px}
+.tchip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line2);border-radius:999px;padding:7px 12px;cursor:pointer;user-select:none;background:var(--panel)}
+.tchip:hover{border-color:var(--ink)}
+.tchip.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);background:var(--thead)}
+.tchip input{display:none}
+.tchip .n{color:var(--muted);font-variant-numeric:tabular-nums}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer}
+.toggle input{appearance:none;width:44px;height:26px;border-radius:999px;background:var(--line2);position:relative;cursor:pointer;transition:background .15s;flex:0 0 auto;margin:0}
+.toggle input:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .15s}
+.toggle input:checked{background:var(--ink)}
+.toggle input:checked:after{left:21px}
+.linkbtn{background:none;border:0;font-weight:600;text-decoration:underline;cursor:pointer;padding:6px 0}
+.pop{position:absolute;z-index:25;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.16);padding:10px;width:280px;display:none}
+.pop.open{display:block}
+.pop h5{margin:2px 6px 8px;font-size:13px;display:flex;justify-content:space-between}
+.pop h5 a{font-weight:600;font-size:12px;text-decoration:underline;cursor:pointer}
+.pop .list{max-height:360px;overflow:auto}
+.pop label{display:flex;align-items:center;gap:8px;padding:6px;border-radius:8px;cursor:pointer}
+.pop label:hover{background:var(--thead)}
+.pop label.fixed{opacity:.5;cursor:default}
+
+.inp{width:100%;height:42px;border:1px solid var(--line2);border-radius:10px;padding:0 12px;background:var(--panel)}
+.inp:focus{outline:2px solid var(--accent-soft);border-color:var(--ink)}
+.inp[readonly]{background:var(--thead);color:var(--muted)}
+/* column header menu */
+thead th .thm{border:0;background:none;cursor:pointer;color:var(--muted);padding:0 3px;margin-left:2px;border-radius:4px;font-size:11px;line-height:1}
+thead th .thm:hover{background:var(--line);color:var(--ink)}
+thead th.filtered .thm{color:var(--accent-text)}
+thead th.filtered{color:var(--ink)}
+.pop .sec{border-top:1px solid var(--line);margin-top:6px;padding-top:8px}
+.pop .row{display:flex;gap:6px;align-items:center}
+.pop .mi{display:flex;width:100%;align-items:center;gap:8px;border:0;background:none;padding:7px 8px;border-radius:8px;cursor:pointer;text-align:left}
+.pop .mi:hover{background:var(--thead)}
+.pop .mi.on{font-weight:700}
+.pop .note{font-size:12px;color:var(--muted);padding:6px 8px}
+.pop input.inp{height:34px;border-radius:8px}
+.pop .vals{max-height:220px;overflow:auto;margin:6px 0}
+.pop .vals label{padding:4px 6px}
+.pop .vals .n{margin-left:auto;color:var(--muted);font-size:11px}
+.pop .acts{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+.pop .btn{height:32px}
+/* saved views */
+.view{display:flex;align-items:center;gap:4px;border-radius:8px}
+.view:hover{background:var(--thead)}
+.view .mi{flex:1}
+.view .ic{border:0;background:none;cursor:pointer;width:28px;height:28px;border-radius:6px;color:var(--muted);font-size:14px}
+.view .ic:hover{background:var(--line);color:var(--ink)}
+.view .ic.star.on{color:#E8A400}
+/* account */
+.acct{display:flex;align-items:center;gap:8px}
+.acct .lnk{color:var(--hdr-ink);font-size:12px;text-decoration:none;opacity:.85}
+.acct .lnk:hover{text-decoration:underline;opacity:1}
+.avatar{width:34px;height:34px;border-radius:50%;border:2px solid var(--hdr-line);background:var(--brand);color:#fff;font-weight:700;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.hbtn{height:32px;border-radius:999px;border:1px solid var(--hdr-line);background:var(--hdr-ctl);color:var(--hdr-ink);padding:0 14px;font-weight:600;cursor:pointer}
+.tier{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--thead);color:var(--muted)}
+.tier.paid{background:var(--accent-soft);color:var(--accent-text)}
+
+/* ---------- map ---------- */
+main{display:flex;flex-direction:column;flex:1;min-height:0;--split:45%}
+#mapWrap{position:relative;flex:0 0 var(--split);background:var(--map-bg);overflow:hidden;min-height:0;min-width:0}
+#listPane{flex:1 1 0;display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--panel)}
+#tableWrap{min-width:0;min-height:0}
+/* layouts: stack (map above list), side (list left, map right), map, list */
+#splitter{flex:0 0 8px;background:var(--line);cursor:row-resize;position:relative;z-index:3;touch-action:none}
+#splitter:after{content:"";position:absolute;left:50%;top:50%;width:36px;height:4px;border-radius:2px;background:var(--line2);transform:translate(-50%,-50%)}
+#splitter:hover,#splitter.on{background:var(--accent-soft)}
+main.side{flex-direction:row}
+main.side #listPane{order:0}main.side #splitter{order:1;cursor:col-resize}main.side #mapWrap{order:2}
+main.side #splitter:after{width:4px;height:36px}
+main.map #listPane,main.map #splitter{display:none}main.map #mapWrap{flex:1 1 auto}
+main.list #mapWrap,main.list #splitter{display:none}
+.layout{display:inline-flex;border:1px solid var(--line2);border-radius:999px;overflow:hidden;height:36px}
+.layout button{border:0;background:var(--panel);width:38px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.layout button+button{border-left:1px solid var(--line2)}
+.layout button:hover{color:var(--ink)}
+.layout button.on{background:var(--ink);color:var(--panel)}
+.notice{display:flex;gap:10px;align-items:flex-start}.notice span{flex:1}.notice button{border:0;background:none;cursor:pointer;color:inherit;font-size:16px;line-height:1;padding:0 2px}
+#legend.collapsed{width:auto;padding:0;overflow:hidden}
+#legend .lgHead{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:12px;font-weight:700}
+#legend .lgHead button{border:0;background:none;cursor:pointer;font-weight:700;display:flex;align-items:center;gap:6px;padding:0;color:var(--ink)}
+#legend .lgHead a{margin-left:auto;font-size:11px;color:var(--muted);cursor:pointer;font-weight:600;text-decoration:underline}
+#legend.collapsed .lgHead{margin:0}#legend.collapsed .lgHead button{padding:9px 12px}#legend.collapsed .lgHead a,#legend.collapsed #lgItems{display:none}
+#legend .chev{transition:transform .15s;display:inline-block;color:var(--muted)}#legend.collapsed .chev{transform:rotate(-90deg)}
+#legend .dots{display:none;gap:3px}#legend.collapsed .dots{display:inline-flex}#legend .dots i{width:8px;height:8px;border-radius:50%;display:block}
+#map{width:100%;height:100%;display:block;cursor:grab}
+#map:active{cursor:grabbing}
+.state{fill:var(--state);stroke:var(--stateLine);stroke-width:.6}
+.pin{cursor:pointer}
+.pin path{stroke:#fff;stroke-width:1.2}
+.pin.sel path{stroke:#111;stroke-width:2}
+.pin circle{fill:#fff}
+.pulse{fill:none;stroke:#111;stroke-width:2;opacity:.8}
+#legend{position:absolute;top:12px;right:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;max-height:calc(100% - 24px);overflow:auto;box-shadow:0 4px 16px rgba(0,0,0,.08);width:240px}
+#legend h3{margin:0 0 6px;font-size:12px;font-weight:700;color:var(--ink);display:flex;justify-content:space-between;align-items:center}
+#legend h3 a{font-size:11px;color:var(--muted);cursor:pointer;font-weight:600;text-decoration:underline}
+.lg{display:flex;align-items:center;gap:7px;padding:2px 0;cursor:pointer;user-select:none}
+.lg input{margin:0;accent-color:var(--ink)}
+.sw{width:11px;height:11px;border-radius:50%;flex:0 0 auto;border:1px solid rgba(0,0,0,.15)}
+.lg .n{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
+.lg.off{opacity:.45}
+#zoomCtl{position:absolute;left:12px;top:12px;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+#zoomCtl button{width:34px;height:34px;border:0;border-bottom:1px solid var(--line);background:var(--panel);font-size:16px;cursor:pointer}
+#zoomCtl button:last-child{border-bottom:0}
+#zoomCtl button:hover{background:var(--thead)}
+#card{position:absolute;left:58px;bottom:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:12px 14px;width:310px;display:none;z-index:4}
+#card .ttl{font-weight:700;margin-right:18px}
+#card .x{position:absolute;right:8px;top:6px;border:0;background:none;font-size:16px;cursor:pointer;color:var(--muted)}
+#card .links{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.glink{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line2);border-radius:999px;padding:5px 10px;text-decoration:none;color:var(--ink);font-weight:600;font-size:12px;background:var(--panel);white-space:nowrap}
+.glink:hover{border-color:var(--ink)}
+.earth{color:var(--accent-text);text-decoration:none;font-weight:600;white-space:nowrap}
+.earth:hover{text-decoration:underline}
+#tip{position:absolute;pointer-events:none;background:var(--tip-bg);color:#fff;padding:8px 10px;border-radius:8px;font-size:12px;max-width:280px;display:none;z-index:5;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+#tip b{display:block;margin-bottom:2px}
+#tip .t{color:#c9c9c9}
+
+/* ---------- table ---------- */
+#tableWrap{flex:1 1 0;overflow:auto;background:var(--panel)}
+table{border-collapse:separate;border-spacing:0;table-layout:fixed}
+tbody td{overflow:hidden;overflow-wrap:anywhere}
+td.nowrap{text-overflow:ellipsis}
+thead th{position:sticky;top:0;background:var(--thead);border-bottom:1px solid var(--line);text-align:left;font-weight:600;font-size:12px;color:var(--muted);padding:10px;white-space:nowrap;z-index:2;overflow:hidden;text-overflow:ellipsis}
+thead th .rz{position:absolute;top:0;right:0;width:8px;height:100%;cursor:col-resize;z-index:3}
+thead th .rz:hover,thead th .rz.on{background:var(--accent-soft)}
+thead th.dragging{opacity:.4}
+thead th.drop-l{box-shadow:inset 3px 0 0 var(--accent)}
+thead th.drop-r{box-shadow:inset -3px 0 0 var(--accent)}
+thead th[draggable=true]{cursor:grab}
+thead th[data-k]{user-select:none}
+thead th[data-k]:hover{color:var(--ink)}
+thead th .arr{color:var(--accent);margin-left:4px}
+tbody td{border-bottom:1px solid var(--line);padding:10px;vertical-align:top;max-width:280px}
+tbody tr:hover td{background:var(--hover)}
+tbody tr.sel td{background:var(--sel)}
+td.nowrap{white-space:nowrap}
+td .muted,.muted{color:var(--muted)}
+.typeTag{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.ed{display:inline-block;min-width:24px;min-height:1.3em;padding:1px 4px;margin:-1px -4px;border-radius:4px;outline:none;cursor:text}
+.ed:hover{background:var(--thead)}
+.ed:focus{background:var(--panel);box-shadow:0 0 0 2px var(--accent)}
+.ed:empty:before{content:attr(data-ph);color:#A9A9A9;font-style:italic}
+.ed.edited{background:#fff1c2}
+.ed.edited:focus{background:var(--panel)}
+.ed.unk{color:#A9A9A9;font-style:italic}
+.selwrap{position:relative;display:inline-flex;align-items:center;gap:4px;padding:1px 4px;margin:-1px -4px;border-radius:4px;cursor:pointer;color:var(--ink);white-space:nowrap}
+.selwrap:hover{background:var(--thead)}
+.selwrap.edited{background:#fff1c2}
+.selwrap .caret{color:#A9A9A9;font-size:10px}
+.selwrap select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;color:#111;background:#fff}
+.desc:focus-within{-webkit-line-clamp:unset}
+.desc{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+.desc.open{-webkit-line-clamp:unset}
+.maplink{color:var(--accent-text);cursor:pointer;font-weight:600;white-space:nowrap;background:none;border:0;padding:0}
+textarea.note{width:100%;min-height:44px;border:1px solid var(--line2);border-radius:8px;padding:6px 8px;font:inherit;resize:vertical;background:var(--panel);color:var(--ink)}
+textarea.note:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+.saved{font-size:11px;color:#2e7d32;height:14px}
+.badge{display:inline-block;font-size:11px;padding:2px 7px;border-radius:6px;background:var(--thead);color:#4a4a4a;white-space:nowrap;border:1px solid var(--line)}
+.badge.gc{background:#e3f2fd;color:#0d47a1;border-color:transparent}.badge.own{background:#e8f5e9;color:#1b5e20;border-color:transparent}.badge.eng{background:#ede7f6;color:#4527a0;border-color:transparent}.badge.trade{background:#fff3e0;color:#e65100;border-color:transparent}
+.pager{flex:0 0 auto;display:flex;align-items:center;gap:12px;padding:8px 16px;border-top:1px solid var(--line);background:var(--panel);flex-wrap:wrap;box-shadow:0 -2px 8px rgba(0,0,0,.04)}
+.pager .spacer{flex:1}
+.pager label{display:inline-flex;align-items:center;gap:6px;color:var(--muted);white-space:nowrap}
+.pager select{height:32px;border:1px solid var(--line2);border-radius:8px;padding:0 6px;background:var(--panel);cursor:pointer}
+.pnums{display:flex;align-items:center;gap:4px}
+.pnums button{min-width:32px;height:32px;border:0;border-radius:50%;background:none;cursor:pointer;font-weight:600;padding:0 6px}
+.pnums button:hover:not(:disabled){background:var(--thead)}
+.pnums button.on{background:var(--ink);color:var(--panel)}
+.pnums button:disabled{opacity:.35;cursor:default}
+.pnums .gap{color:var(--muted);padding:0 4px}
+.none{color:#A9A9A9;font-style:italic}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--tip-bg);color:#fff;padding:10px 16px;border-radius:10px;display:none;z-index:50;max-width:80vw}
+#modal textarea{width:100%;height:260px;font:12px ui-monospace,Menlo,monospace}
+input[type=checkbox].rowchk{margin:0;accent-color:var(--ink)}
+
+/* ---------- paywall ---------- */
+.lockwrap{display:inline-flex;align-items:center;gap:6px;cursor:help;white-space:nowrap}
+.blurred{filter:blur(4.5px);user-select:none;color:var(--ink)}
+.lockico{font-size:11px;opacity:.7}
+#cellTip{position:fixed;pointer-events:none;background:var(--panel);color:var(--ink);border:1px solid var(--line2);padding:9px 11px;border-radius:10px;font-size:12px;line-height:1.5;display:none;z-index:40;box-shadow:0 8px 24px rgba(0,0,0,.16);max-width:380px;white-space:pre-wrap;overflow-wrap:anywhere}
+/* compact rows: one line per lead, full text on hover */
+body.compact tbody td{padding:5px 10px;white-space:nowrap;text-overflow:ellipsis;vertical-align:middle}
+body.compact tbody td br{display:none}
+body.compact tbody td div{display:inline}
+body.compact .ed{display:inline}
+body.compact td[data-c=name] > *:not(b)::before{content:" · ";color:var(--muted);font-weight:400}
+body.compact td[data-c=name] > div{font-size:inherit!important}
+body.compact td[data-c=type] > div.muted::before{content:" "}
+body.compact td[data-c=loc] .muted{display:none}
+body.compact td[data-c=loc] .earth{margin-left:8px}
+body.compact .desc{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-line-clamp:unset}
+body.compact .desc b ~ b{margin-left:8px}
+body.compact textarea.note{min-height:0;height:26px;padding:3px 7px;resize:none;display:block}
+body.compact textarea.note:focus{height:70px}
+body.compact .saved{display:none}
+body.compact .badge{padding:1px 6px}
+#lockTip{position:fixed;pointer-events:none;background:var(--tip-bg);color:#fff;padding:7px 10px;border-radius:8px;font-size:12px;display:none;z-index:40;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+#lockTip b{color:#ffd166}
+.upsell{text-align:center;padding:26px 28px 8px}
+.upsell .ic{width:52px;height:52px;border-radius:14px;background:var(--accent-soft);color:var(--accent-text);display:flex;align-items:center;justify-content:center;font-size:24px;margin:0 auto 12px}
+.upsell h3{margin:0 0 6px;font-size:18px}
+.upsell ul{text-align:left;margin:14px auto;max-width:360px;padding-left:20px;color:var(--muted);line-height:1.8}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="#" onclick="return false"><img src="assets/ve-logo.png" alt="Value Engineering logo"><h1>VE Leads</h1></a>
+  <span class="sub">New building, high-rise, bridge &amp; road projects across the US</span>
+  <!-- Placeholder: wording for the parent-company line is still TBD (see OPEN_QUESTIONS.md) -->
+  <span class="parent-tag" title="Placeholder – wording to be decided"><img src="assets/ve-logo.png" alt="">A <b>Value Engineering</b> company</span>
+  <span class="spacer"></span>
+  <label class="hctl" title="Prototype only: try the color schemes">Theme <select id="theme"></select></label>
+  <label class="hctl" title="Prototype only: switch to preview what a paying user sees. Real access control will come from sign-in on the server.">Preview as
+    <select id="plan"><option value="free">Free user</option><option value="paid">Paid user</option></select></label>
+  <span class="pill" id="asOf" title="When the lead data was last refreshed">Loading…</span>
+  <div class="acct" id="acct"></div>
+</header>
+<div class="notice" id="notice"><span><b>Prototype.</b> Projects submitted to the FAA in the last 30 days. Click any field in the table to edit it; your changes are highlighted and saved in this browser. Sign-in, payments and the daily refresh come with the production build.</span><button id="noticeX" title="Hide" aria-label="Hide notice">×</button></div>
+<div class="toolbar">
+  <label class="search"><input type="search" id="q" placeholder="Search project, company, city, scope…" aria-label="Search">
+    <span class="go" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span></label>
+  <button class="btn" id="openFilters"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Filters <span class="dot" id="fCount" hidden></span></button>
+  <button class="btn" id="openViews" data-pop-anchor><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span id="viewLabel">Saved views</span></button>
+  <div class="chips" id="chips"></div>
+  <span class="count" id="count"></span>
+  <div class="tb-right">
+    <div class="layout" id="layout" role="group" aria-label="Layout">
+      <button data-l="stack" title="Map above list"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 11h18"/></svg></button>
+      <button data-l="side" title="List and map side by side"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18"/></svg></button>
+      <button data-l="list" title="List only"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button>
+      <button data-l="map" title="Map only"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg></button>
+    </div>
+    <select class="sortsel" id="sort" aria-label="Sort">
+      <option value="rank">Sort: best leads first</option>
+      <option value="new">Newest submitted</option>
+      <option value="start">Work starting soonest</option>
+      <option value="height">Tallest</option>
+      <option value="col" hidden>Sorted by column</option>
+    </select>
+    <div class="layout" id="density" role="group" aria-label="Row density">
+      <button data-d="comfortable" title="Comfortable rows"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/></svg></button>
+      <button data-d="compact" title="Compact rows"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 5h18M3 9.5h18M3 14h18M3 18.5h18"/></svg></button>
+    </div>
+    <button class="btn" id="openCols"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></svg>Columns</button>
+    <button class="btn" id="exportSel" disabled>Export selected</button>
+    <button class="btn primary" id="exportAll">Export to CRM (CSV)</button>
+  </div>
+</div>
+<div class="pop" id="colPop"><h5>Show columns <a id="colsAll">Show all</a></h5><div class="list" id="colList"></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);margin-top:6px;padding:8px 6px 2px"><span class="muted" style="font-size:11px">Drag headers to reorder</span><button class="linkbtn" id="resetCols">Reset columns</button></div></div>
+<div class="pop" id="thPop"></div>
+<div class="pop" id="viewPop" style="width:320px"></div>
+<div class="pop" id="acctPop" style="width:260px"></div>
+<main>
+  <div id="mapWrap">
+    <svg id="map"></svg>
+    <div id="zoomCtl"><button id="zin" title="Zoom in">+</button><button id="zout" title="Zoom out">−</button><button id="zreset" title="Reset" style="font-size:13px">⤢</button></div>
+    <div id="legend"><div class="lgHead"><button id="lgToggle" aria-expanded="true" title="Show or hide the project types"><span class="chev">▾</span>Project types<span class="dots" id="lgDots"></span></button><a id="allTypes">All</a></div><div id="lgItems"></div></div>
+    <div id="tip"></div>
+    <div id="card"><button class="x" id="cardX" title="Close">×</button><div class="ttl" id="cardT"></div><div class="muted" id="cardS"></div><div class="links" id="cardL"></div></div>
+  </div>
+  <div id="splitter" title="Drag to resize · double-click to reset" role="separator"></div>
+  <div id="listPane">
+  <div id="tableWrap">
+    <table>
+      <colgroup id="cg"></colgroup>
+      <thead><tr id="hdr"></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <div class="pager">
+    <span id="rangeInfo" class="muted"></span>
+    <span class="spacer"></span>
+    <div class="pnums" id="pnums" role="navigation" aria-label="Pages"></div>
+    <span class="spacer"></span>
+    <label>Go to page <select id="pageJump"></select></label>
+    <label>Rows per page <select id="pageSize"><option>20</option><option>50</option><option>100</option></select></label>
+  </div>
+  </div>
+</main>
+
+<!-- Filters dialog -->
+<div class="overlay" id="filters"><div class="dialog" role="dialog" aria-label="Filters">
+  <div class="dh"><button class="x" data-close aria-label="Close">×</button>Filters</div>
+  <div class="db">
+    <div class="fsec"><h4>Submitted to the FAA</h4><p class="sub">How recently the project was filed.</p>
+      <input type="hidden" id="since" value="30">
+      <div class="seg" id="sinceSeg"><button data-v="7">Last 7 days</button><button data-v="14">Last 14 days</button><button data-v="30" class="on">Last 30 days</button></div></div>
+    <div class="fsec"><h4>Project type <a id="allTypes2">Select all</a></h4><p class="sub">Pin colors on the map match these.</p><div class="tchips" id="fTypes"></div></div>
+    <div class="fsec"><h4>Company category <a id="allCats">Select all</a></h4><p class="sub">Who filed the notice.</p><div class="tchips" id="lgCats"></div></div>
+    <div class="fsec"><h4>Data source <a id="allSrcs">Select all</a></h4><p class="sub">Where the lead came from. More sources are coming.</p><div class="tchips" id="fSrc"></div></div>
+    <div class="fsec"><h4>Location &amp; status</h4><p class="sub">&nbsp;</p>
+      <div class="grid2">
+        <div class="fld"><label for="state">State</label><select id="state"><option value="">All states</option></select></div>
+        <div class="fld"><label for="status">FAA status</label><select id="status"><option value="">All FAA statuses</option></select></div>
+      </div></div>
+    <div class="fsec"><label class="toggle"><span><h4 style="margin:0">Has a company name</h4><span class="muted" style="font-size:12px">Only show leads where we know who filed it.</span></span><input type="checkbox" id="hasContact"></label></div>
+  </div>
+  <div class="df"><button class="linkbtn" id="clearAll">Clear all</button><button class="btn primary sq" id="showN" data-close>Show projects</button></div>
+</div></div>
+
+<!-- Upgrade dialog (placeholder until payments exist) -->
+<div class="overlay" id="upgrade"><div class="dialog" style="width:min(460px,100%)" role="dialog" aria-label="Upgrade">
+  <div class="dh"><button class="x" data-close aria-label="Close">×</button>Paid plan</div>
+  <div class="upsell"><div class="ic">🔒</div><h3 id="upTitle">Unlock contacts and exports</h3>
+    <p class="muted" id="upText">Exporting to your CRM is part of the paid plan.</p>
+    <ul><li>Contact name, phone and email for every lead</li><li>Export to Salesforce, HubSpot or CSV</li><li>New FAA filings every day</li></ul></div>
+  <div class="df"><button class="linkbtn" data-close>Not now</button><button class="btn primary sq" id="upCta">See plans</button></div>
+</div></div>
+
+<!-- Log in (placeholder: no real sign-in yet) -->
+<div class="overlay" id="login"><div class="dialog" style="width:min(420px,100%)" role="dialog" aria-label="Log in">
+  <div class="dh"><button class="x" data-close aria-label="Close">×</button>Log in or sign up</div>
+  <form class="db" id="loginForm" style="padding:20px 24px" autocomplete="off">
+    <h3 style="margin:0 0 14px;font-size:20px">Welcome to VE Leads</h3>
+    <div class="fld" style="margin-bottom:10px"><label for="lgEmail">Email</label><input id="lgEmail" type="email" required placeholder="name@company.com" class="inp"></div>
+    <div class="fld" style="margin-bottom:6px"><label for="lgPass">Password</label><input id="lgPass" type="password" placeholder="••••••••" class="inp"></div>
+    <p class="muted" style="font-size:11px;margin:4px 0 14px">Prototype: there is no real sign-in yet. Any email works, and the password is not stored or sent anywhere.</p>
+    <button class="btn primary sq" style="width:100%;justify-content:center;height:44px" type="submit">Continue</button>
+    <p class="muted" style="text-align:center;font-size:12px;margin:14px 0 4px">Trouble signing in? <a href="mailto:support@ve.com" class="earth">Contact us</a></p>
+  </form>
+</div></div>
+
+<!-- Profile (placeholder) -->
+<div class="overlay" id="profile"><div class="dialog" style="width:min(460px,100%)" role="dialog" aria-label="Profile">
+  <div class="dh"><button class="x" data-close aria-label="Close">×</button>Your profile</div>
+  <div class="db" style="padding:20px 24px">
+    <div class="grid2" style="margin-bottom:12px">
+      <div class="fld"><label for="pfFirst">First name</label><input id="pfFirst" class="inp"></div>
+      <div class="fld"><label for="pfLast">Last name</label><input id="pfLast" class="inp"></div>
+    </div>
+    <div class="fld" style="margin-bottom:16px"><label for="pfEmail">Email</label><input id="pfEmail" class="inp" readonly></div>
+    <div class="fsec" style="border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;align-items:center;gap:12px">
+      <div style="flex:1"><div class="muted" style="font-size:12px">Plan</div><div id="pfTier" style="font-weight:700;font-size:15px"></div></div>
+      <button class="btn primary sq" id="pfUpgrade">Upgrade</button>
+    </div>
+    <p class="muted" style="font-size:12px;margin:14px 0 0">Questions about your account or billing? <a href="mailto:support@ve.com" class="earth">Contact us</a></p>
+  </div>
+  <div class="df"><button class="linkbtn" data-close>Cancel</button><button class="btn primary sq" id="pfSave">Save</button></div>
+</div></div>
+
+<div id="toast"></div>
+<div id="cellTip" role="tooltip"></div>
+<div id="lockTip"><b>🔒 Pay to see</b> contact name, phone &amp; email</div>
+<div class="overlay" id="modal"><div class="dialog" style="padding:18px">
+  <h3 style="margin:0 0 6px">CSV copied for your CRM</h3>
+  <p class="muted" style="margin:0 0 10px">Paste into a .csv file and import into Salesforce or HubSpot as companies/accounts.</p>
+  <textarea id="csvBox" readonly></textarea>
+  <div style="text-align:right;margin-top:10px"><button class="btn sq" id="closeModal">Close</button></div>
+</div></div>
+
+<script>
+const $ = id => document.getElementById(id);
+// Project types shown in the UI. All crane permit types roll up into "Building".
+const TYPES = {
+  "BUILDING":              {label:"Building",                     color:"#1e88e5"},
+  "CONSTRUCTION$VEHICLE":  {label:"Mobile construction equipment",color:"#8d6e63"},
+  "BUILDING$SKYSCRAPER":   {label:"High rise / skyscraper",       color:"#0d2c7a"},
+  "BUILDING$COMMERCIAL":   {label:"Commercial use building",      color:"#00acc1"},
+  "BUILDING$MULTI_PURPOSE":{label:"Multi-purpose building",       color:"#26a69a"},
+  "BUILDING$MULTI_UNIT":   {label:"Multi-unit housing",           color:"#43a047"},
+  "BUILDING$PARKING":      {label:"Parking structure",            color:"#9ccc65"},
+  "STADIUM":               {label:"Stadium",                      color:"#f9a825"},
+  "POWER_PLANT":           {label:"Power plant",                  color:"#455a64"},
+  "BRIDGE":                {label:"Bridge",                       color:"#d81b60"},
+  "ROAD":                  {label:"Road",                         color:"#ef6c00"},
+};
+const PROJECT_OF = t => t.startsWith("CRANE") ? "BUILDING" : t.startsWith("BRIDGE") ? "BRIDGE" : t.startsWith("TRAVERSE_WAY") ? "ROAD" : t;
+const FILER_CLS = {"General Contractor":"gc","Owner / Developer":"own","Engineer / Consultant":"eng","Trade Contractor":"trade"};
+const hasCo = d => d.c1 && d.c1 !== "Unknown";
+let PAGE = 20;                           // rows per page: 20 / 50 / 100, saved in this browser
+try { const p = +localStorage.getItem("vePageSize"); if ([20,50,100].includes(p)) PAGE = p; } catch(e){}
+// Both links open with a pin dropped on the exact site coordinates
+const EARTH = d => `https://earth.google.com/web/search/${d.lat},${d.lon}`;
+const SAT = d => `https://www.google.com/maps/place/${d.lat},${d.lon}/@${d.lat},${d.lon},300m/data=!3m1!1e3`;
+// FAA OE/AAA public case lookup by Aeronautical Study Number (see External Web Services Guide §7.2)
+const FAA = d => `https://oeaaa.faa.gov/oeaaa/services/case/${encodeURIComponent(d.asn)}`;
+const telLink = p => p ? ` <a class="earth" href="tel:${esc(String(p).replace(/[^\d+]/g,""))}" title="Call">📞</a>` : "";
+const mailLink = e => e && /@/.test(e) ? ` <a class="earth" href="mailto:${esc(e)}" title="Email">✉️</a>` : "";
+// ---------- paywall (prototype) ----------
+// Contact names, phones and emails are hidden until the user pays. While locked, the real
+// values are never written into the page: a blurred dummy is shown instead.
+// Production must also keep them out of the data sent to the browser (see OPEN_QUESTIONS.md).
+let PAID = false;
+try { PAID = localStorage.getItem("vePlan") === "paid"; } catch(e){}
+const PII_FIELDS = ["c1n","c1p","c1e","c2n","c2p","c2e"];
+const DUMMY = {c1n:"Jordan Smith", c2n:"Alex Morgan", c1p:"+1-555-010-2030", c2p:"+1-555-010-4050", c1e:"jordan@company.com", c2e:"alex@company.com"};
+const locked = f => `<span class="lockwrap" data-lock="1"><span class="blurred" aria-hidden="true">${DUMMY[f]}</span><span class="lockico">🔒</span></span>`;
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtDate = d => { if(!d) return ""; const [y,m,dd]=d.split("-"); return `${m}/${dd}/${y}`; };
+
+let ALL = [], VIEW = [], page = 0, selectedId = null;
+let ALL_SRCS = [];                 // every data source in the file
+const srcOn = new Set();          // sources switched on in Filters
+const colFilt = {};               // header-menu filters: {colKey: {text:"…"} or {vals:[…]}}
+const typeOn = new Set(Object.keys(TYPES));
+const picked = new Set();
+let catOn;
+const notes = {};
+let notesStore = null; // {save(id,text)}
+let asOf = null;
+
+// ---------- map ----------
+const svg = d3.select("#map");
+const W = 975, H = 610;
+svg.attr("viewBox", `0 0 ${W} ${H}`).attr("preserveAspectRatio","xMidYMid meet");
+const gRoot = svg.append("g");
+const gStates = gRoot.append("g");
+const gPins = gRoot.append("g");
+const gFx = gRoot.append("g");
+const proj = d3.geoAlbersUsa().scale(1300).translate([487.5, 305]);
+let k = 1;
+const zoom = d3.zoom().scaleExtent([1, 40]).on("zoom", (e) => {
+  k = e.transform.k;
+  gRoot.attr("transform", e.transform);
+  gStates.selectAll("path").attr("stroke-width", .6 / k);
+  gPins.selectAll("g.pin").attr("transform", d => `translate(${d.x},${d.y}) scale(${pinScale()})`);
+});
+svg.call(zoom).on("dblclick.zoom", null);
+const pinScale = () => Math.max(0.35, 1 / Math.pow(k, 0.85));
+d3.select("#zin").on("click", () => svg.transition().duration(250).call(zoom.scaleBy, 1.8));
+d3.select("#zout").on("click", () => svg.transition().duration(250).call(zoom.scaleBy, 1/1.8));
+d3.select("#zreset").on("click", () => svg.transition().duration(400).call(zoom.transform, d3.zoomIdentity));
+const PIN_D = "M0,0 C-2.2,-4 -6,-7.5 -6,-12 A6,6 0 1,1 6,-12 C6,-7.5 2.2,-4 0,0Z";
+const tip = document.getElementById("tip");
+
+function drawPins() {
+  const data = VIEW.filter(d => d.x != null);
+  const sel = gPins.selectAll("g.pin").data(data, d => d.id);
+  sel.exit().remove();
+  const ent = sel.enter().append("g").attr("class","pin");
+  ent.append("path").attr("d", PIN_D);
+  ent.append("circle").attr("cy",-12).attr("r",2.2);
+  ent.on("mouseenter", (e,d) => showTip(e,d)).on("mousemove", (e,d)=>moveTip(e)).on("mouseleave", hideTip)
+     .on("click", (e,d) => { e.stopPropagation(); selectLead(d.id, {fromMap:true}); });
+  const all = ent.merge(sel);
+  all.attr("transform", d => `translate(${d.x},${d.y}) scale(${pinScale()})`)
+     .classed("sel", d => d.id === selectedId)
+     .select("path").attr("fill", d => TYPES[d.type]?.color || "#999");
+  // draw southern pins on top
+  all.sort((a,b) => a.y - b.y);
+  gPins.selectAll("g.pin.sel").raise();
+}
+function showTip(e,d){
+  tip.innerHTML = `<b>${esc(d.name)}</b><span class="t">${esc(TYPES[d.type]?.label||d.type)} · ${esc(d.city)}, ${esc(d.st)}</span><br>${hasCo(d)?esc(d.c1):'<span class="t">Company unknown</span>'}<br><span class="t">Estimated start date: ${fmtDate(d.sub)}</span>`;
+  tip.style.display="block"; moveTip(e);
+}
+function moveTip(e){
+  const r = document.getElementById("mapWrap").getBoundingClientRect();
+  let x = e.clientX - r.left + 14, y = e.clientY - r.top + 10;
+  if (x + 290 > r.width) x -= 300;
+  tip.style.left = x+"px"; tip.style.top = y+"px";
+}
+function hideTip(){ tip.style.display="none"; }
+
+function flyTo(d){
+  if (d.x == null) return;
+  const target = Math.max(k, 8);
+  const t = d3.zoomIdentity.translate(W/2, H/2).scale(target).translate(-d.x, -d.y + 8/target);
+  svg.transition().duration(700).call(zoom.transform, t).on("end", () => pulse(d));
+}
+function pulse(d){
+  const c = gFx.append("circle").attr("class","pulse").attr("cx",d.x).attr("cy",d.y - 12*pinScale()).attr("r", 4/k).attr("stroke-width", 2/k);
+  c.transition().duration(900).attr("r", 26/k).style("opacity",0).remove();
+}
+
+// ---------- legend ----------
+function drawLegend(){
+  const counts = {};
+  filtered(false, true).forEach(d => counts[d.type] = (counts[d.type]||0) + 1);
+  const box = document.getElementById("lgItems");
+  box.innerHTML = Object.entries(TYPES).map(([k,t]) =>
+    `<label class="lg ${typeOn.has(k)?'':'off'}"><input type="checkbox" data-t="${k}" ${typeOn.has(k)?'checked':''}><span class="sw" style="background:${t.color}"></span>${t.label}<span class="n">${counts[k]||0}</span></label>`).join("");
+  box.querySelectorAll("input").forEach(i => i.onchange = () => { i.checked ? typeOn.add(i.dataset.t) : typeOn.delete(i.dataset.t); refresh(); });
+  // when the legend is collapsed, a few color dots hint at what the pins mean
+  $("lgDots").innerHTML = Object.entries(TYPES).filter(([k]) => typeOn.has(k) && counts[k]).slice(0, 6).map(([,t]) => `<i style="background:${t.color}"></i>`).join("");
+  // Filters dialog: project type chips (same state as the map legend)
+  const ft = $("fTypes");
+  ft.innerHTML = Object.entries(TYPES).map(([k,t]) =>
+    `<label class="tchip ${typeOn.has(k)?'on':''}"><input type="checkbox" data-t="${k}" ${typeOn.has(k)?'checked':''}><span class="sw" style="background:${t.color}"></span>${esc(t.label)}<span class="n">${counts[k]||0}</span></label>`).join("");
+  ft.querySelectorAll("input").forEach(i => i.onchange = () => { i.checked ? typeOn.add(i.dataset.t) : typeOn.delete(i.dataset.t); refresh(); });
+  const cc = {};
+  filtered(true, false).forEach(d => cc[d.filer] = (cc[d.filer]||0) + 1);
+  const cb = $("lgCats");
+  cb.innerHTML = FILERS.map(f =>
+    `<label class="tchip ${catOn.has(f)?'on':''}"><input type="checkbox" data-c="${f}" ${catOn.has(f)?'checked':''}><span class="badge ${FILER_CLS[f]||''}">${f}</span><span class="n">${cc[f]||0}</span></label>`).join("");
+  cb.querySelectorAll("input").forEach(i => i.onchange = () => { i.checked ? catOn.add(i.dataset.c) : catOn.delete(i.dataset.c); refresh(); });
+  const sc = {};
+  filtered(true, true, false).forEach(d => sc[d.src] = (sc[d.src]||0) + 1);
+  $("fSrc").innerHTML = ALL_SRCS.map(s =>
+    `<label class="tchip ${srcOn.has(s)?'on':''}"><input type="checkbox" data-s="${esc(s)}" ${srcOn.has(s)?'checked':''}>${esc(s)}<span class="n">${sc[s]||0}</span></label>`).join("");
+  $("fSrc").querySelectorAll("input").forEach(i => i.onchange = () => { i.checked ? srcOn.add(i.dataset.s) : srcOn.delete(i.dataset.s); refresh(); });
+}
+document.addEventListener("click", e => { if (e.target.id === "cardX") { $("card").style.display = "none"; selectedId = null; renderTable(); drawPins(); } });
+document.getElementById("allCats").onclick = () => {
+  if (catOn.size === FILERS.length) catOn.clear(); else FILERS.forEach(f=>catOn.add(f));
+  refresh();
+};
+const toggleAllTypes = () => {
+  if (typeOn.size === Object.keys(TYPES).length) typeOn.clear(); else Object.keys(TYPES).forEach(t=>typeOn.add(t));
+  refresh();
+};
+document.getElementById("allTypes").onclick = toggleAllTypes;
+document.getElementById("allTypes2").onclick = toggleAllTypes;
+
+// ---------- filters dialog, active-filter chips ----------
+const DEF_SINCE = "30";
+function activeFilters(){
+  const f = [];
+  const since = $("since").value;
+  if (since !== DEF_SINCE) f.push({label:`Last ${since} days`, clear:() => setSince(DEF_SINCE)});
+  if ($("state").value) f.push({label:`State: ${$("state").value}`, clear:() => $("state").value = ""});
+  if ($("status").value) f.push({label:`FAA status: ${$("status").value}`, clear:() => $("status").value = ""});
+  if (srcOn.size < ALL_SRCS.length) f.push({label: srcOn.size === 1 ? `Source: ${[...srcOn][0]}` : `${srcOn.size} of ${ALL_SRCS.length} sources`, clear:() => ALL_SRCS.forEach(s => srcOn.add(s))});
+  if ($("hasContact").checked) f.push({label:"Has company name", clear:() => $("hasContact").checked = false});
+  const nT = Object.keys(TYPES).length;
+  if (typeOn.size < nT) f.push({label: typeOn.size === 1 ? TYPES[[...typeOn][0]].label : `${typeOn.size} of ${nT} project types`, clear:() => Object.keys(TYPES).forEach(t => typeOn.add(t))});
+  if (catOn.size < FILERS.length) f.push({label: catOn.size === 1 ? [...catOn][0] : `${catOn.size} of ${FILERS.length} categories`, clear:() => FILERS.forEach(c => catOn.add(c))});
+  for (const [k, cf] of Object.entries(colFilt)) {
+    if (CF[k]?.paid && !PAID) continue;
+    const lbl = COLMAP[k]?.label || k;
+    f.push({label: cf.text != null ? `${lbl}: “${cf.text}”` : cf.vals.length === 1 ? `${lbl}: ${cf.vals[0]}` : `${lbl}: ${cf.vals.length} selected`, clear:() => { delete colFilt[k]; buildHeader(); }});
+  }
+  return f;
+}
+function drawChips(){
+  const f = activeFilters();
+  $("fCount").hidden = !f.length; $("fCount").textContent = f.length;
+  $("openFilters").classList.toggle("on", f.length > 0);
+  $("chips").innerHTML = f.map((x, i) => `<span class="chip">${esc(x.label)}<button data-chip="${i}" aria-label="Remove filter">×</button></span>`).join("");
+  $("chips").querySelectorAll("[data-chip]").forEach(b => b.onclick = () => { f[+b.dataset.chip].clear(); refresh(); });
+  $("showN").textContent = `Show ${VIEW.length.toLocaleString()} projects`;
+  drawViewLabel();
+}
+function setSince(v){
+  $("since").value = v;
+  document.querySelectorAll("#sinceSeg button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+}
+$("sinceSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; setSince(b.dataset.v); refresh(); });
+$("clearAll").onclick = () => {
+  setSince(DEF_SINCE); ["state","status"].forEach(id => $(id).value = ""); $("hasContact").checked = false;
+  Object.keys(TYPES).forEach(t => typeOn.add(t)); FILERS.forEach(c => catOn.add(c)); ALL_SRCS.forEach(s => srcOn.add(s));
+  for (const k in colFilt) delete colFilt[k]; buildHeader(); refresh();
+};
+const openDlg = id => $(id).classList.add("open");
+document.querySelectorAll(".overlay").forEach(o => o.addEventListener("click", e => {
+  if (e.target === o || e.target.closest("[data-close]")) o.classList.remove("open");
+}));
+document.addEventListener("keydown", e => { if (e.key === "Escape") { document.querySelectorAll(".overlay.open").forEach(o => o.classList.remove("open")); $("colPop").classList.remove("open"); } });
+$("openFilters").onclick = () => openDlg("filters");
+
+// ---------- filtering ----------
+function filtered(useType = true, useCat = true, useSrc = true){
+  const q = $("q").value.trim().toLowerCase();
+  const st = $("state").value, since = +$("since").value, hc = $("hasContact").checked;
+  const stat = $("status").value;
+  // per-column filters from the header menus (contact columns only count for paid users)
+  const cfs = Object.entries(colFilt).filter(([k]) => CF[k] && !(CF[k].paid && !PAID)).map(([k, cf]) =>
+    cf.text != null ? (t => d => String(CF[k].get(d) ?? "").toLowerCase().includes(t))(cf.text.toLowerCase())
+                    : (s => d => s.has(String(CF[k].get(d) ?? "")))(new Set(cf.vals)));
+  const cutoff = asOf ? new Date(new Date(asOf).getTime() - since*864e5).toISOString().slice(0,10) : "";
+  return ALL.filter(d =>
+    (!useType || typeOn.has(d.type)) &&
+    (!st || d.st === st) && (!useCat || catOn.has(d.filer)) && (!hc || hasCo(d)) &&
+    (!cutoff || d.sub >= cutoff) &&
+    (!useSrc || srcOn.has(d.src)) && (!stat || (d.status || "Not yet available") === stat) &&
+    (!q || d._s.includes(q)) && cfs.every(f => f(d)));
+}
+let colSort = null; // {k, dir}
+const durDays = d => { if (!d.dur || /^(Permanent|n\/a)/i.test(d.dur)) return null; const m = /(\d+) mo/.exec(d.dur), dd = /(\d+) days/.exec(d.dur); return (m?+m[1]*30:0) + (dd?+dd[1]:0); };
+const COLVAL = {
+  sub: d => d.sub, name: d => d.name.toLowerCase(), type: d => TYPES[d.type]?.label || d.type,
+  filer: d => d.filer === "Unknown" ? "" : d.filer, c1: d => hasCo(d) ? d.c1.toLowerCase() : "", c2: d => d.c2 && d.c2 !== "Unknown" ? d.c2.toLowerCase() : "",
+  // contact fields sort as empty while locked, so row order can't leak them
+  c1n: d => PAID ? (d.c1n||"").toLowerCase() : "", c1p: d => PAID ? d.c1p || "" : "", c1e: d => PAID ? (d.c1e||"").toLowerCase() : "",
+  c2n: d => PAID ? (d.c2n||"").toLowerCase() : "", c2p: d => PAID ? d.c2p || "" : "", c2e: d => PAID ? (d.c2e||"").toLowerCase() : "",
+  status: d => d.status || "", src: d => d.src || "",
+  sched: d => d.sched || "", dur: durDays, loc: d => d.lat, st: d => d.st, co: d => (d.co||"").toLowerCase(),
+  desc: d => (d.prop || d.loc || "").toLowerCase(), notes: d => (notes[d.id]||"").toLowerCase(),
+};
+function sortView(){
+  if (colSort && colSort.k !== "num") {
+    const f = COLVAL[colSort.k], dir = colSort.dir;
+    const empty = v => v === null || v === undefined || v === "";
+    VIEW.sort((a,b) => { const x = f(a), y = f(b);
+      if (empty(x) && empty(y)) return b.score - a.score; if (empty(x)) return 1; if (empty(y)) return -1;
+      return (x < y ? -1 : x > y ? 1 : 0) * dir || b.score - a.score; });
+    return;
+  }
+  if (colSort && colSort.k === "num" && colSort.dir < 0) { VIEW.sort((a,b)=> (hasCo(b)?1:0)-(hasCo(a)?1:0) || b.score-a.score); VIEW.reverse(); return; }
+  const s = $("sort").value === "col" ? "rank" : $("sort").value;
+  const by = {
+    rank:(a,b)=> (hasCo(b)?1:0)-(hasCo(a)?1:0) || b.score-a.score,
+    new:(a,b)=> b.sub.localeCompare(a.sub),
+    start:(a,b)=> (a.sched||"9").localeCompare(b.sched||"9"),
+    height:(a,b)=> b.agl-a.agl,
+  }[s];
+  VIEW.sort(by);
+}
+function refresh(keepPage){
+  VIEW = filtered(); sortView();
+  if (!keepPage) { page = 0; $("tableWrap").scrollTop = 0; }
+  $("count").textContent = `${VIEW.length.toLocaleString()} projects`;
+  drawLegend(); drawPins(); renderTable(); drawChips();
+}
+
+// ---------- table ----------
+const none = t => `<span class="none">${t}</span>`;
+const FILERS = ["General Contractor","Owner / Developer","Engineer / Consultant","Trade Contractor","Unknown"];
+catOn = new Set(FILERS);
+const edits = {};          // {leadId: {field: value}}
+let editStore = null;
+const isEd = (d,f) => !!(d._orig && f in d._orig);
+function ed(d, f, text, ph = "—"){
+  const unk = (f === "c1" || f === "c2") && text === "Unknown";
+  return `<span class="ed ${isEd(d,f)?'edited':''} ${unk?'unk':''}" contenteditable="plaintext-only" spellcheck="false" data-f="${f}" data-id="${esc(d.id)}" data-ph="${esc(ph)}" title="Click to edit">${esc(text||"")}</span>`;
+}
+function toISO(t){ const m = /^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})\s*$/.exec(t); return m ? `${m[3]}-${m[1].padStart(2,"0")}-${m[2].padStart(2,"0")}` : t.trim(); }
+function parseField(f, raw){
+  const t = raw.replace(/\s+/g," ").trim();
+  if (f === "sub") return toISO(t);
+  if (f === "sched") { if (!t) return ""; const parts = t.split(/\s*(?:→|->|\bto\b)\s*/); return parts.length === 2 ? `${toISO(parts[0])} to ${toISO(parts[1])}` : t; }
+  return t;
+}
+function searchText(d){ return [d.name,d.asn,d.src,d.status,d.c1,d.c2,...(PAID?[d.c1n,d.c1e,d.c2n,d.c2e]:[]),d.city,d.st,d.co,d.loc,d.prop,TYPES[d.type]?.label].join(" ").toLowerCase(); }
+function applyEdit(d, f, v){
+  d._orig = d._orig || {};
+  if (!(f in d._orig)) d._orig[f] = d[f];
+  if (v === "" || v === d._orig[f]) { d[f] = d._orig[f]; delete d._orig[f]; if (edits[d.id]) delete edits[d.id][f]; }
+  else { d[f] = v; (edits[d.id] = edits[d.id] || {})[f] = v; }
+  d._s = searchText(d);
+}
+async function saveEdits(id){
+  const body = edits[id] || {};
+  try {
+    if (editStore) await editStore.save(id, body);
+    else localStorage.setItem("leadEdits", JSON.stringify(edits));
+  } catch(e){ toast("Couldn't save that change."); }
+}
+function commit(el){
+  const d = ALL.find(x => x.id === el.dataset.id); if (!d) return;
+  const f = el.dataset.f;
+  const v = el.tagName === "SELECT" ? el.value : parseField(f, el.textContent);
+  const before = d[f];
+  applyEdit(d, f, v);
+  if (d[f] === before && el.tagName !== "SELECT") { el.classList.toggle("edited", isEd(d,f)); return; }
+  saveEdits(d.id);
+  if (f === "type" || f === "filer" || f === "name" || f === "city") refresh(true);
+  else {
+    // restore canonical text (e.g. original value after clearing) without re-rendering the table
+    if (el.tagName !== "SELECT") {
+      el.textContent = f === "sub" ? fmtDate(d.sub) : f === "sched" ? (d.sched ? d.sched.split(" to ").map(fmtDate).join(" → ") : "") : (d[f]||"");
+      el.classList.toggle("edited", isEd(d,f));
+      el.classList.toggle("unk", (f==="c1"||f==="c2") && d[f]==="Unknown");
+    }
+  }
+}
+$("rows").addEventListener("focusout", e => { const el = e.target.closest(".ed"); if (el) commit(el); });
+$("rows").addEventListener("change", e => { const el = e.target.closest("select.cellsel"); if (el) commit(el); });
+$("rows").addEventListener("keydown", e => {
+  const el = e.target.closest(".ed"); if (!el) return;
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); el.blur(); }
+  if (e.key === "Escape") { const d = ALL.find(x => x.id === el.dataset.id); const f = el.dataset.f;
+    el.textContent = f === "sub" ? fmtDate(d.sub) : f === "sched" ? (d.sched ? d.sched.split(" to ").map(fmtDate).join(" → ") : "") : (d[f]||""); el.blur(); }
+});
+$("rows").addEventListener("paste", e => {
+  const el = e.target.closest(".ed"); if (!el) return;
+  e.preventDefault(); document.execCommand("insertText", false, (e.clipboardData || window.clipboardData).getData("text/plain"));
+});
+function loadLocalEdits(){ try { Object.assign(edits, JSON.parse(localStorage.getItem("leadEdits")||"{}")); } catch(e){} }
+function applyAllEdits(){ for (const [id, fs] of Object.entries(edits)) { const d = ALL.find(x => x.id === id); if (d) for (const [f,v] of Object.entries(fs)) applyEdit(d, f, v); } }
+// ---------- columns: order, width, drag to move, drag edge to resize ----------
+const COLS = [
+  {k:"num",   label:"#",                              w:50,  cls:"nowrap muted", cell:(d,c)=>`<span style="font-variant-numeric:tabular-nums">${c.n}</span>`},
+  {k:"sub",   label:"Estimated Start Date",           w:165, cls:"nowrap", cell:d=>ed(d,"sub",fmtDate(d.sub))},
+  {k:"name",  label:"Project Name",                   w:240, cell:d=>`<b>${ed(d,"name",d.name)}</b><div class="muted">${ed(d,"city",d.city,"City")}</div>${d.asn?`<a class="earth" style="font-size:11px" href="${FAA(d)}" target="_blank" rel="noopener" title="FAA case record">ASN ${esc(d.asn)}</a>`:""}${d.notice?`<div class="muted" style="font-size:11px">${esc(d.notice)}</div>`:""}`},
+  {k:"type",  label:"Project Type",                   w:200, cell:(d,c)=>`<span class="typeTag"><span class="sw" style="background:${c.t.color}"></span>${c.typeSel}</span>${c.types}`},
+  {k:"status",label:"FAA Status",                     w:170, cell:d=>d.status ? `<span class="badge">${esc(d.status)}</span>` : none("Not yet available")},
+  {k:"src",   label:"Source",                         w:120, cls:"nowrap", cell:d=>`<span class="badge">${esc(d.src)}</span>`},
+  {k:"filer", label:"Company Category",               w:180, cell:(d,c)=>c.filerSel},
+  {k:"c1",    label:"Main Contact Company Name",      w:230, cell:d=>ed(d,"c1",d.c1,"Add company")},
+  {k:"c1n",   label:"Main Contact Name",              w:170, cell:d=>PAID ? ed(d,"c1n",d.c1n,"Add name") : locked("c1n")},
+  {k:"c1p",   label:"Main Contact Phone #",           w:150, cls:"nowrap", cell:d=>PAID ? ed(d,"c1p",d.c1p,"Add phone")+telLink(d.c1p) : locked("c1p")},
+  {k:"c1e",   label:"Main Contact Email",             w:210, cell:d=>PAID ? ed(d,"c1e",d.c1e,"Add email")+mailLink(d.c1e) : locked("c1e")},
+  {k:"c2",    label:"Second Contact Company Name",    w:240, cell:d=>ed(d,"c2",d.c2,"Add company")},
+  {k:"c2n",   label:"Second Contact Name",            w:170, cell:d=>PAID ? ed(d,"c2n",d.c2n,"Add name") : locked("c2n")},
+  {k:"c2p",   label:"Second Contact Phone #",         w:150, cls:"nowrap", cell:d=>PAID ? ed(d,"c2p",d.c2p,"Add phone")+telLink(d.c2p) : locked("c2p")},
+  {k:"c2e",   label:"Second Contact Email",           w:210, cell:d=>PAID ? ed(d,"c2e",d.c2e,"Add email")+mailLink(d.c2e) : locked("c2e")},
+  {k:"sched", label:"Rough Schedule",                 w:200, cls:"nowrap", cell:d=>ed(d,"sched", d.sched ? d.sched.split(" to ").map(fmtDate).join(" → ") : "", "n/a")},
+  {k:"dur",   label:"Rough Schedule Duration",        w:190, cls:"nowrap", cell:d=>ed(d,"dur",d.dur)},
+  {k:"loc",   label:"Location",                       w:160, cls:"nowrap", cell:d=>`<button class="maplink" data-map="${esc(d.id)}">📍 View on map</button><br><a class="earth" href="${EARTH(d)}" target="_blank" rel="noopener">🌍 Google Earth</a><div class="muted">${d.lat.toFixed(4)}, ${d.lon.toFixed(4)}</div>`},
+  {k:"st",    label:"State",                          w:70,  cell:d=>ed(d,"st",d.st)},
+  {k:"co",    label:"County",                         w:130, cell:d=>ed(d,"co",d.co)},
+  {k:"desc",  label:"Project Description",            w:340, cell:d=>`<div class="desc"><b>Location:</b> ${ed(d,"loc",d.loc,"Add location")}<br><b>Scope:</b> ${ed(d,"prop",d.prop,"Add scope")}</div>`},
+  {k:"notes", label:"Notes",                          w:250, cell:d=>`<textarea class="note" data-id="${esc(d.id)}" placeholder="Add a note…">${esc(notes[d.id]||"")}</textarea><div class="saved" data-saved="${esc(d.id)}"></div>`},
+];
+const COLMAP = Object.fromEntries(COLS.map(c => [c.k, c]));
+const SEL_W = 36;
+let colOrder = COLS.map(c => c.k), colW = Object.fromEntries(COLS.map(c => [c.k, c.w]));
+let hiddenCols = new Set();             // columns the user switched off in the Columns menu
+const FIXED_COLS = ["name"];           // always shown
+const vis = () => colOrder.filter(k => !hiddenCols.has(k));
+(function loadCols(){
+  try {
+    const v = JSON.parse(localStorage.getItem("veCols") || "null"); if (!v) return;
+    if (Array.isArray(v.order)) { const ok = v.order.filter(k => COLMAP[k]); colOrder = [...ok, ...COLS.map(c=>c.k).filter(k => !ok.includes(k))]; }
+    if (v.widths) for (const [k,w] of Object.entries(v.widths)) if (COLMAP[k] && w >= 40) colW[k] = w;
+    if (Array.isArray(v.hidden)) hiddenCols = new Set(v.hidden.filter(k => COLMAP[k] && !FIXED_COLS.includes(k)));
+  } catch(e){}
+})();
+function saveCols(){ try { localStorage.setItem("veCols", JSON.stringify({order: colOrder, widths: colW, hidden: [...hiddenCols]})); } catch(e){} }
+function tableWidth(){ return SEL_W + vis().reduce((s,k) => s + colW[k], 0); }
+function buildHeader(){
+  $("cg").innerHTML = `<col style="width:${SEL_W}px">` + vis().map(k => `<col data-k="${k}" style="width:${colW[k]}px">`).join("");
+  $("hdr").innerHTML = `<th><input type="checkbox" id="chkAll" class="rowchk" title="Select page"></th>` +
+    vis().map(k => `<th data-k="${k}" draggable="true" class="${isColFiltered(k)?'filtered':''}" title="Click to sort · ▾ for sort and filter options · drag to move">${esc(COLMAP[k].label)}${CF[k] || COLVAL[k] ? `<button class="thm" data-menu="${k}" title="Sort and filter" aria-label="Sort and filter ${esc(COLMAP[k].label)}">${isColFiltered(k)?"⏷":"▾"}</button>` : ""}<span class="rz" data-rz="${k}" title="Drag to resize · double-click to reset"></span></th>`).join("");
+  document.querySelector("#tableWrap table").style.width = tableWidth() + "px";
+  $("chkAll").onchange = e => { VIEW.slice(page*PAGE, page*PAGE+PAGE).forEach(d => e.target.checked ? picked.add(d.id) : picked.delete(d.id)); renderTable(); updSel(); };
+}
+let suppressClick = false;
+$("hdr").addEventListener("click", e => {
+  const mb = e.target.closest(".thm"); if (mb) { e.stopPropagation(); openColMenu(mb.dataset.menu, mb); return; }
+  const th = e.target.closest("th[data-k]"); if (!th || suppressClick || e.target.closest(".rz")) return;
+  const k = th.dataset.k;
+  colSort = colSort && colSort.k === k ? {k, dir: -colSort.dir} : {k, dir: (k === "sub" || k === "dur") ? -1 : 1};
+  $("sort").value = "col"; refresh();
+});
+$("hdr").addEventListener("pointerdown", e => {
+  const h = e.target.closest(".rz"); if (!h) return;
+  e.preventDefault(); e.stopPropagation();
+  const k = h.dataset.rz, th = h.parentElement, startX = e.clientX, startW = colW[k];
+  th.draggable = false; h.classList.add("on");
+  const col = document.querySelector(`#cg col[data-k="${k}"]`), table = document.querySelector("#tableWrap table");
+  const move = ev => { colW[k] = Math.max(50, Math.round(startW + ev.clientX - startX)); col.style.width = colW[k] + "px"; table.style.width = tableWidth() + "px"; };
+  const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up);
+    h.classList.remove("on"); th.draggable = true; saveCols(); suppressClick = true; setTimeout(() => suppressClick = false, 50); };
+  window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
+});
+$("hdr").addEventListener("dblclick", e => { const h = e.target.closest(".rz"); if (!h) return; colW[h.dataset.rz] = COLMAP[h.dataset.rz].w; saveCols(); buildHeader(); renderTable(); });
+let dragK = null;
+$("hdr").addEventListener("dragstart", e => {
+  const th = e.target.closest("th[data-k]"); if (!th) return;
+  dragK = th.dataset.k; th.classList.add("dragging");
+  e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", dragK); } catch(_){}
+});
+const clearDrop = () => document.querySelectorAll("#hdr th").forEach(t => t.classList.remove("drop-l","drop-r","dragging"));
+$("hdr").addEventListener("dragover", e => {
+  const th = e.target.closest("th[data-k]"); if (!th || !dragK) return;
+  e.preventDefault(); e.dataTransfer.dropEffect = "move";
+  const r = th.getBoundingClientRect(), left = e.clientX < r.left + r.width/2;
+  document.querySelectorAll("#hdr th").forEach(t => { if (t !== th) t.classList.remove("drop-l","drop-r"); });
+  th.classList.toggle("drop-l", left); th.classList.toggle("drop-r", !left);
+});
+$("hdr").addEventListener("drop", e => {
+  const th = e.target.closest("th[data-k]"); if (!th || !dragK) return;
+  e.preventDefault();
+  const target = th.dataset.k, r = th.getBoundingClientRect(), left = e.clientX < r.left + r.width/2;
+  if (target !== dragK) {
+    colOrder = colOrder.filter(k => k !== dragK);
+    colOrder.splice(colOrder.indexOf(target) + (left ? 0 : 1), 0, dragK);
+    saveCols(); buildHeader(); renderTable();
+  }
+  dragK = null; clearDrop();
+});
+$("hdr").addEventListener("dragend", () => { dragK = null; clearDrop(); suppressClick = true; setTimeout(() => suppressClick = false, 50); });
+$("resetCols").onclick = () => { colOrder = COLS.map(c => c.k); colW = Object.fromEntries(COLS.map(c => [c.k, c.w])); hiddenCols = new Set(); saveCols(); buildHeader(); renderTable(); drawColList(); toast("Columns reset."); };
+
+// ---------- Columns menu: pick which columns show (saved in this browser) ----------
+function drawColList(){
+  $("colList").innerHTML = colOrder.map(k => { const fixed = FIXED_COLS.includes(k);
+    return `<label class="${fixed?'fixed':''}"><input type="checkbox" data-col="${k}" ${hiddenCols.has(k)?'':'checked'} ${fixed?'disabled':''} style="accent-color:var(--ink)">${esc(COLMAP[k].label === "#" ? "# (row number)" : COLMAP[k].label)}</label>`; }).join("");
+}
+$("colList").addEventListener("change", e => {
+  const i = e.target.closest("[data-col]"); if (!i) return;
+  i.checked ? hiddenCols.delete(i.dataset.col) : hiddenCols.add(i.dataset.col);
+  saveCols(); buildHeader(); renderTable();
+});
+$("colsAll").onclick = () => { hiddenCols = new Set(); saveCols(); buildHeader(); renderTable(); drawColList(); };
+$("openCols").onclick = e => {
+  e.stopPropagation();
+  const p = $("colPop"), r = $("openCols").getBoundingClientRect();
+  if (p.classList.toggle("open")) { drawColList();
+    p.style.top = (r.bottom + window.scrollY + 6) + "px";
+    p.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 296)) + "px"; }
+};
+document.addEventListener("click", e => { if (!e.target.closest("#colPop") && !e.target.closest("#openCols")) $("colPop").classList.remove("open"); });
+function renderTable(){
+  const start = page*PAGE, rows = VIEW.slice(start, start+PAGE);
+  $("rows").innerHTML = rows.map((d, i) => {
+    const t = TYPES[d.type] || {label:d.type,color:"#999"};
+    const others = [...new Set(d.types.map(PROJECT_OF))].filter(x => x !== d.type && !isEd(d,"type"));
+    const types = others.length ? `<div class="muted">+ ${others.map(x=>TYPES[x]?.label||x).join(", ")}</div>` : "";
+    const typeSel = `<span class="selwrap ${isEd(d,'type')?'edited':''}" title="Click to change">${esc(t.label)}<span class="caret">▾</span><select class="cellsel" data-f="type" data-id="${esc(d.id)}">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${k===d.type?'selected':''}>${esc(v.label)}</option>`).join("")}</select></span>`;
+    const filerSel = `<span class="selwrap ${isEd(d,'filer')?'edited':''}" title="Click to change">${d.filer==="Unknown"?'<span class="none">Unknown</span>':esc(d.filer)}<span class="caret">▾</span><select class="cellsel" data-f="filer" data-id="${esc(d.id)}">${FILERS.map(f=>`<option ${f===d.filer?'selected':''}>${f}</option>`).join("")}</select></span>`;
+    const ctx = {t, types, typeSel, filerSel, n: start + i + 1};
+    return `<tr data-id="${esc(d.id)}" class="${d.id===selectedId?'sel':''}">
+      <td><input type="checkbox" class="rowchk" data-id="${esc(d.id)}" ${picked.has(d.id)?'checked':''}></td>
+      ${vis().map(k => { const c = COLMAP[k]; return `<td data-c="${k}"${c.cls?` class="${c.cls}"`:''}>${c.cell(d, ctx)}</td>`; }).join("")}
+    </tr>`;
+  }).join("") || `<tr><td colspan="${vis().length+1}" style="padding:30px;text-align:center" class="muted">No projects match these filters.</td></tr>`;
+  document.querySelectorAll("thead th[data-k]").forEach(th => {
+    th.querySelector(".arr")?.remove();
+    if (colSort && th.dataset.k === colSort.k) th.insertAdjacentHTML("beforeend", `<span class="arr">${colSort.dir > 0 ? "▲" : "▼"}</span>`);
+  });
+  const pages = Math.max(1, Math.ceil(VIEW.length/PAGE));
+  drawPager(pages);
+  $("chkAll").checked = rows.length && rows.every(d => picked.has(d.id));
+}
+$("rows").addEventListener("click", e => {
+  const m = e.target.closest("[data-map]");
+  if (m) { selectLead(m.dataset.map, {fly:true}); return; }
+  if (e.target.closest(".ed")) return;
+  const desc = e.target.closest(".desc");
+  if (desc) { desc.classList.toggle("open"); return; }
+  const c = e.target.closest("input.rowchk");
+  if (c) { c.checked ? picked.add(c.dataset.id) : picked.delete(c.dataset.id); updSel(); return; }
+});
+function updSel(){ $("exportSel").disabled = !picked.size; $("exportSel").textContent = (PAID ? "" : "🔒 ") + (picked.size ? `Export selected (${picked.size})` : "Export selected"); }
+// pager: "1–20 of 984", page numbers (‹ 1 … 4 5 [6] 7 8 … 50 ›), go-to-page, rows per page
+function drawPager(pages){
+  const n = VIEW.length, a = n ? page * PAGE + 1 : 0, b = Math.min(n, (page + 1) * PAGE);
+  $("rangeInfo").textContent = n ? `${a.toLocaleString()}–${b.toLocaleString()} of ${n.toLocaleString()} projects` : "No matching projects";
+  const want = new Set([0, pages - 1]);
+  for (let i = page - 2; i <= page + 2; i++) if (i >= 0 && i < pages) want.add(i);
+  const list = [...want].sort((x, y) => x - y);
+  let h = `<button data-p="${page - 1}" ${page === 0 ? "disabled" : ""} aria-label="Previous page">‹</button>`, last = -1;
+  for (const i of list) { if (i - last > 1) h += `<span class="gap">…</span>`; h += `<button data-p="${i}" class="${i === page ? "on" : ""}" aria-label="Page ${i + 1}">${i + 1}</button>`; last = i; }
+  h += `<button data-p="${page + 1}" ${page >= pages - 1 ? "disabled" : ""} aria-label="Next page">›</button>`;
+  $("pnums").innerHTML = h;
+  $("pageJump").innerHTML = Array.from({length: pages}, (_, i) => `<option value="${i}" ${i === page ? "selected" : ""}>${i + 1}</option>`).join("");
+}
+const goPage = p => { page = p; renderTable(); $("tableWrap").scrollTop = 0; };
+$("pnums").addEventListener("click", e => { const b = e.target.closest("button[data-p]"); if (b && !b.disabled) goPage(+b.dataset.p); });
+$("pageJump").onchange = () => goPage(+$("pageJump").value);
+$("pageSize").value = String(PAGE);
+$("pageSize").onchange = () => {
+  // keep the first row you were looking at on screen
+  const first = page * PAGE; PAGE = +$("pageSize").value; page = Math.floor(first / PAGE);
+  try { localStorage.setItem("vePageSize", PAGE); } catch(e){}
+  renderTable(); $("tableWrap").scrollTop = 0;
+};
+
+function showCard(d){
+  const c = $("card"); if (!d) { c.style.display = "none"; return; }
+  $("cardT").textContent = d.name;
+  $("cardS").textContent = `${TYPES[d.type]?.label || d.type} · ${d.city}, ${d.st}${hasCo(d) ? " · " + d.c1 : ""}`;
+  $("cardL").innerHTML = `<a class="glink" href="${EARTH(d)}" target="_blank" rel="noopener">🌍 Open in Google Earth</a><a class="glink" href="${SAT(d)}" target="_blank" rel="noopener">🛰️ Satellite view</a>`;
+  c.style.display = "block";
+}
+function selectLead(id, opts={}){
+  selectedId = id;
+  const d = ALL.find(x => x.id===id);
+  showCard(d);
+  const idx = VIEW.findIndex(x => x.id===id);
+  if (idx >= 0) page = Math.floor(idx/PAGE);
+  renderTable(); drawPins();
+  if (opts.fly && d) { if (LAYOUT.mode === "list") setLayout("map"); flyTo(d); }
+  if (opts.fromMap) {
+    if (d) pulse(d);
+    const tr = document.querySelector(`tr[data-id="${CSS.escape(id)}"]`);
+    if (tr) tr.scrollIntoView({behavior:"smooth", block:"center"});
+  }
+}
+
+// ---------- notes ----------
+const timers = {};
+$("rows").addEventListener("input", e => {
+  const ta = e.target.closest("textarea.note"); if (!ta) return;
+  const id = ta.dataset.id; notes[id] = ta.value;
+  clearTimeout(timers[id]);
+  timers[id] = setTimeout(() => saveNote(id, ta.value), 700);
+});
+async function saveNote(id, text){
+  const flag = document.querySelector(`[data-saved="${CSS.escape(id)}"]`);
+  try {
+    if (notesStore) await notesStore.save(id, text);
+    else localStorage.setItem("leadNotes", JSON.stringify(notes));
+    if (flag) { flag.textContent = notesStore ? "Saved" : "Saved in this browser"; setTimeout(()=>flag.textContent="", 1500); }
+  } catch(err) { if (flag) flag.textContent = "Couldn't save"; }
+}
+function loadLocalNotes(){ try { Object.assign(notes, JSON.parse(localStorage.getItem("leadNotes")||"{}")); } catch(e){} }
+async function connectNotes(){
+  try {
+    if (typeof window.claude === "undefined") return; // own hosting: notes & edits stay in this browser
+    const db = await claude.use("db"); const user = await claude.use("user");
+    if (!db || !user) return;
+    const uid = await user.id(); if (!uid) return;
+    const col = db.collection("data/users/" + uid);
+    const snap = await col.get();
+    let gotEdits = false;
+    snap.docs.forEach(doc => { const v = doc.data(); if (!v) return;
+      if (doc.id.startsWith("note_")) notes[doc.id.slice(5)] = v.text || "";
+      if (doc.id.startsWith("edit_") && v.fields) { edits[doc.id.slice(5)] = {...v.fields}; gotEdits = true; } });
+    const localEd = JSON.parse(localStorage.getItem("leadEdits")||"{}");
+    for (const [id, fs] of Object.entries(localEd)) if (!snap.docs.some(x => x.id === "edit_"+id) && Object.keys(fs).length) { edits[id] = fs; await col.doc("edit_"+id).set({fields: fs, updated: new Date().toISOString()}); gotEdits = true; }
+    if (gotEdits) applyAllEdits();
+    editStore = { save: (id, fields) => Object.keys(fields).length ? col.doc("edit_"+id).set({fields, updated: new Date().toISOString()}) : col.doc("edit_"+id).delete() };
+    // move any notes saved locally into the account
+    const local = JSON.parse(localStorage.getItem("leadNotes")||"{}");
+    for (const [id, text] of Object.entries(local)) if (text && !notes[id]) { notes[id] = text; await col.doc("note_"+id).set({text, updated: new Date().toISOString()}); }
+    notesStore = { save: (id, text) => col.doc("note_"+id).set({text, updated: new Date().toISOString()}) };
+    refresh(true);
+  } catch(e) { /* stay on local notes */ }
+}
+
+// ---------- export ----------
+function toCSV(list){
+  const cols = ["Company","Contact Name","Contact Phone","Contact Email",
+    "Second Company","Second Contact Name","Second Contact Phone","Second Contact Email",
+    "Project Name","FAA ASN","FAA Status","Notice Of","Project Type","Company Category","Lead Source",
+    "Estimated Start Date","Work Start","Work End","Duration","Location","City","County","State","Country",
+    "Latitude","Longitude","Max Height (ft)","Scope","Notes"];
+  const q = v => { v = String(v ?? ""); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g,'""') + '"' : v; };
+  const lines = [cols.join(",")];
+  list.forEach(d => {
+    const [ws, we] = (d.sched||"").split(" to ");
+    const p = f => PAID ? d[f] : "";   // contact details are left out of the export until paid
+    lines.push([d.c1, p("c1n"), p("c1p"), p("c1e"), d.c2, p("c2n"), p("c2p"), p("c2e"), d.name, d.asn, d.status, d.notice, TYPES[d.type]?.label || d.type, hasCo(d) ? d.filer : "", d.src,
+      d.sub, ws||"", we||"", d.dur, d.loc, d.city, d.co, d.st, "US",
+      d.lat, d.lon, d.agl, d.prop, notes[d.id]||""].map(q).join(","));
+  });
+  return lines.join("\r\n");
+}
+async function exportRows(list, label){
+  if (!list.length) { toast("Nothing to export."); return; }
+  const csv = toCSV(list);
+  const name = `ve-leads-${label}-${new Date().toISOString().slice(0,10)}.csv`;
+  if (typeof window.claude === "undefined") {
+    // Hosted on your own site: a normal browser download
+    const url = URL.createObjectURL(new Blob(["\ufeff" + csv], {type: "text/csv;charset=utf-8"}));
+    const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000); toast(`Exported ${list.length} leads.${PAID ? "" : " Contact details are included with a paid plan."}`); return;
+  }
+  try {
+    const dl = await claude.use("downloads");
+    if (dl) { await dl.save({filename: name, data: csv}); toast(`Exported ${list.length} leads.`); return; }
+  } catch(e) { if (e && e.code === "cancelled") return; }
+  // fallback: copy
+  $("csvBox").value = csv; $("modal").style.display = "flex";
+  try { await navigator.clipboard.writeText(csv); } catch(e) {}
+}
+// Exports are a paid feature: free users see a locked button that opens the upgrade dialog
+function upsell(title, text){ $("upTitle").textContent = title; $("upText").textContent = text; openDlg("upgrade"); }
+$("upCta").onclick = () => toast("Plans and checkout come with the production build.");
+$("exportAll").onclick = () => PAID ? exportRows(VIEW, "filtered") : upsell("Export leads to your CRM", "Exporting to Salesforce, HubSpot or CSV is part of the paid plan.");
+$("exportSel").onclick = () => PAID ? exportRows(ALL.filter(d => picked.has(d.id)), "selected") : upsell("Export leads to your CRM", "Exporting to Salesforce, HubSpot or CSV is part of the paid plan.");
+function drawExportBtns(){
+  $("exportAll").innerHTML = PAID ? "Export to CRM (CSV)" : "🔒 Export to CRM";
+  $("exportAll").classList.toggle("primary", PAID); $("exportAll").classList.toggle("locked", !PAID);
+  $("exportAll").title = PAID ? "" : "Paid plan feature";
+  updSel();
+}
+// clicking a blurred contact cell also opens the upgrade dialog
+$("rows").addEventListener("click", e => { if (e.target.closest("[data-lock]")) upsell("See who to call", "Contact name, phone and email are part of the paid plan."); });
+$("closeModal").onclick = () => $("modal").style.display = "none";
+
+// ---------- popovers ----------
+function closePops(except){ document.querySelectorAll(".pop.open").forEach(p => { if (p.id !== except) p.classList.remove("open"); }); }
+function openPop(id, anchor){
+  closePops(id);
+  const p = $(id), r = anchor.getBoundingClientRect();
+  p.classList.add("open");
+  const w = p.offsetWidth, h = p.offsetHeight;
+  p.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + "px";
+  p.style.top = (r.bottom + h + 6 > innerHeight ? Math.max(8, r.top - h - 6) : r.bottom + 6) + "px";
+}
+document.addEventListener("click", e => {
+  if (e.target.closest(".pop") || e.target.closest("[data-pop-anchor]") || e.target.closest(".thm") || e.target.closest("#openCols")) return;
+  closePops();
+});
+
+// ---------- per-column sort & filter (header ▾ menu) ----------
+// kind "set" = pick from a list of values; "text" = contains. paid = contact columns (locked for free users).
+const schedText = d => d.sched ? d.sched.split(" to ").map(fmtDate).join(" → ") : "";
+const CF = {
+  sub:   {kind:"text", get:d => fmtDate(d.sub)},
+  name:  {kind:"text", get:d => `${d.name} ${d.city||""}`},
+  type:  {kind:"set",  get:d => TYPES[d.type]?.label || d.type},
+  status:{kind:"set",  get:d => d.status || "Not yet available"},
+  src:   {kind:"set",  get:d => d.src},
+  filer: {kind:"set",  get:d => d.filer},
+  c1:    {kind:"text", get:d => d.c1}, c2: {kind:"text", get:d => d.c2},
+  c1n:   {kind:"text", get:d => d.c1n, paid:true}, c1p: {kind:"text", get:d => d.c1p, paid:true}, c1e: {kind:"text", get:d => d.c1e, paid:true},
+  c2n:   {kind:"text", get:d => d.c2n, paid:true}, c2p: {kind:"text", get:d => d.c2p, paid:true}, c2e: {kind:"text", get:d => d.c2e, paid:true},
+  sched: {kind:"text", get:schedText}, dur: {kind:"text", get:d => d.dur},
+  st:    {kind:"set",  get:d => d.st}, co: {kind:"text", get:d => d.co},
+  desc:  {kind:"text", get:d => `${d.loc||""} ${d.prop||""}`}, notes: {kind:"text", get:d => notes[d.id] || ""},
+};
+const isColFiltered = k => !!colFilt[k] && !(CF[k]?.paid && !PAID);
+function openColMenu(k, anchor){
+  const c = COLMAP[k], cf = CF[k], cur = colFilt[k];
+  const locked = cf?.paid && !PAID, sorted = colSort && colSort.k === k;
+  let h = `<h5>${esc(c.label === "#" ? "Row number" : c.label)}</h5>`;
+  if (locked) {
+    h += `<div class="note">🔒 Sorting and filtering by contact details is part of the paid plan.</div><button class="mi" data-act="upsell">See plans</button>`;
+  } else {
+    if (COLVAL[k]) h += `<button class="mi ${sorted && colSort.dir > 0 ? "on" : ""}" data-act="asc">↑ Sort ascending</button>
+      <button class="mi ${sorted && colSort.dir < 0 ? "on" : ""}" data-act="desc">↓ Sort descending</button>${sorted ? `<button class="mi" data-act="unsort">Clear sort</button>` : ""}`;
+    if (cf) {
+      h += `<div class="sec">`;
+      if (cf.kind === "text") h += `<input class="inp" id="cfText" placeholder="Contains…" value="${esc(cur?.text || "")}">`;
+      else {
+        const cnt = {}; ALL.forEach(d => { const v = String(cf.get(d) ?? ""); cnt[v] = (cnt[v]||0) + 1; });
+        const vals = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a] || a.localeCompare(b));
+        h += `<input class="inp" id="cfSearch" placeholder="Search values…">
+          <div class="row" style="justify-content:space-between;margin-top:4px"><button class="linkbtn" data-act="all">Select all</button><button class="linkbtn" data-act="none">Clear</button></div>
+          <div class="vals" id="cfVals">${vals.map(v => `<label><input type="checkbox" data-v="${esc(v)}" ${!cur || cur.vals.includes(v) ? "checked" : ""} style="accent-color:var(--ink)">${esc(v || "(blank)")}<span class="n">${cnt[v]}</span></label>`).join("")}</div>`;
+      }
+      h += `<div class="acts"><button class="linkbtn" data-act="clearf">Clear filter</button><button class="btn primary sq" data-act="apply">Apply</button></div></div>`;
+    }
+  }
+  const p = $("thPop"); p.innerHTML = h; p.dataset.k = k; openPop("thPop", anchor);
+  (p.querySelector("#cfText") || p.querySelector("#cfSearch"))?.focus();
+}
+function applyColMenu(){
+  const p = $("thPop"), k = p.dataset.k, t = p.querySelector("#cfText");
+  if (t) { const v = t.value.trim(); v ? colFilt[k] = {text: v} : delete colFilt[k]; }
+  else {
+    const boxes = [...p.querySelectorAll("#cfVals input")], on = boxes.filter(b => b.checked).map(b => b.dataset.v);
+    on.length === boxes.length ? delete colFilt[k] : colFilt[k] = {vals: on};
+  }
+  closePops(); buildHeader(); refresh();
+}
+$("thPop").addEventListener("click", e => {
+  const a = e.target.closest("[data-act]")?.dataset.act; if (!a) return;
+  const p = $("thPop"), k = p.dataset.k;
+  if (a === "asc" || a === "desc") { colSort = {k, dir: a === "asc" ? 1 : -1}; $("sort").value = "col"; closePops(); refresh(); }
+  if (a === "unsort") { colSort = null; $("sort").value = "rank"; closePops(); refresh(); }
+  if (a === "all" || a === "none") p.querySelectorAll("#cfVals label").forEach(l => { if (l.style.display !== "none") l.querySelector("input").checked = a === "all"; });
+  if (a === "apply") applyColMenu();
+  if (a === "clearf") { delete colFilt[k]; closePops(); buildHeader(); refresh(); }
+  if (a === "upsell") { closePops(); upsell("See who to call", "Contact name, phone and email are part of the paid plan."); }
+});
+$("thPop").addEventListener("input", e => {
+  if (e.target.id !== "cfSearch") return;
+  const q = e.target.value.toLowerCase();
+  $("thPop").querySelectorAll("#cfVals label").forEach(l => l.style.display = l.textContent.toLowerCase().includes(q) ? "" : "none");
+});
+$("thPop").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "cfText") applyColMenu(); });
+
+// ---------- saved views (prototype: saved in this browser; production: saved to the account) ----------
+let VIEWS = {list: [], def: null}, currentView = null;
+try { const v = JSON.parse(localStorage.getItem("veViews") || "null"); if (v && Array.isArray(v.list)) VIEWS = v; } catch(e){}
+const saveViews = () => { try { localStorage.setItem("veViews", JSON.stringify(VIEWS)); } catch(e){} };
+function snapshot(){
+  return {q: $("q").value, since: $("since").value, state: $("state").value, status: $("status").value, hasContact: $("hasContact").checked,
+    typesOff: Object.keys(TYPES).filter(t => !typeOn.has(t)), catsOff: FILERS.filter(c => !catOn.has(c)), srcsOff: ALL_SRCS.filter(s => !srcOn.has(s)),
+    colFilt: JSON.parse(JSON.stringify(colFilt)), sort: $("sort").value, colSort};
+}
+function applySnapshot(s){
+  $("q").value = s.q || ""; setSince(s.since || DEF_SINCE);
+  $("state").value = s.state || ""; $("status").value = s.status || ""; $("hasContact").checked = !!s.hasContact;
+  Object.keys(TYPES).forEach(t => typeOn.add(t)); (s.typesOff || []).forEach(t => typeOn.delete(t));
+  FILERS.forEach(c => catOn.add(c)); (s.catsOff || []).forEach(c => catOn.delete(c));
+  ALL_SRCS.forEach(x => srcOn.add(x)); (s.srcsOff || []).forEach(x => srcOn.delete(x));
+  for (const k in colFilt) delete colFilt[k]; Object.assign(colFilt, s.colFilt || {});
+  $("sort").value = s.sort || "rank"; colSort = s.colSort || null;
+  buildHeader(); refresh();
+}
+const RESET_VIEW = {since: DEF_SINCE, sort: "rank"};
+function drawViewLabel(){
+  const v = VIEWS.list.find(x => x.id === currentView);
+  const same = v && JSON.stringify(v.state) === JSON.stringify(snapshot());
+  $("viewLabel").textContent = same ? v.name : "Saved views";
+  $("openViews").classList.toggle("on", !!same);
+}
+function drawViews(){
+  const rows = VIEWS.list.map(v => `<div class="view"><button class="mi ${v.id === currentView ? "on" : ""}" data-v="${v.id}">${esc(v.name)}</button>
+      <button class="ic star ${VIEWS.def === v.id ? "on" : ""}" data-star="${v.id}" title="${VIEWS.def === v.id ? "Default view (click to unset)" : "Open this view by default"}">${VIEWS.def === v.id ? "★" : "☆"}</button>
+      <button class="ic" data-del="${v.id}" title="Delete view">×</button></div>`).join("");
+  $("viewPop").innerHTML = `<h5>Saved views</h5>
+    <div class="view"><button class="mi" data-v="__all">All projects <span class="muted" style="font-weight:400">(no filters)</span></button>
+      <button class="ic star ${!VIEWS.def ? "on" : ""}" data-star="__all" title="Open with no filters by default">${!VIEWS.def ? "★" : "☆"}</button></div>
+    ${rows || `<div class="note">No saved views yet. Set up search, filters and sort, then save them here.</div>`}
+    <div class="sec"><div class="row"><input class="inp" id="vName" placeholder="Name this view" maxlength="40"><button class="btn primary sq" data-act="saveview">Save</button></div>
+    <div class="note">Saves the current search, filters and sort. ★ marks the view that opens by default.</div></div>`;
+}
+$("openViews").onclick = () => { if ($("viewPop").classList.contains("open")) { closePops(); return; } drawViews(); openPop("viewPop", $("openViews")); $("vName").focus(); };
+function saveCurrentView(){
+  const name = $("vName").value.trim(); if (!name) { $("vName").focus(); return; }
+  const old = VIEWS.list.find(v => v.name.toLowerCase() === name.toLowerCase());
+  if (old) old.state = snapshot(); else VIEWS.list.push({id: "v" + Date.now(), name, state: snapshot()});
+  currentView = (old || VIEWS.list[VIEWS.list.length - 1]).id;
+  saveViews(); drawViews(); drawViewLabel(); toast(`Saved view “${name}”.`);
+}
+$("viewPop").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.act === "saveview") return saveCurrentView();
+  if (b.dataset.v) {
+    if (b.dataset.v === "__all") { currentView = null; applySnapshot(RESET_VIEW); }
+    else { const v = VIEWS.list.find(x => x.id === b.dataset.v); if (v) { currentView = v.id; applySnapshot(v.state); } }
+    closePops(); return;
+  }
+  if (b.dataset.star) { VIEWS.def = b.dataset.star === "__all" || VIEWS.def === b.dataset.star ? null : b.dataset.star; saveViews(); drawViews(); }
+  if (b.dataset.del) { VIEWS.list = VIEWS.list.filter(v => v.id !== b.dataset.del); if (VIEWS.def === b.dataset.del) VIEWS.def = null; if (currentView === b.dataset.del) currentView = null; saveViews(); drawViews(); drawViewLabel(); }
+});
+$("viewPop").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "vName") saveCurrentView(); });
+function applyDefaultView(){
+  const v = VIEWS.list.find(x => x.id === VIEWS.def);
+  if (v) { currentView = v.id; applySnapshot(v.state); }
+}
+
+// ---------- account (placeholder: no real sign-in or payments yet) ----------
+const SUPPORT = "support@ve.com";
+let USER = null;
+try { USER = JSON.parse(localStorage.getItem("veUser") || "null"); } catch(e){}
+const saveUser = () => { try { USER ? localStorage.setItem("veUser", JSON.stringify(USER)) : localStorage.removeItem("veUser"); } catch(e){} };
+const initials = u => ((u.first || "")[0] || (u.email || "?")[0]).toUpperCase() + ((u.last || "")[0] || "").toUpperCase();
+const fullName = u => [u.first, u.last].filter(Boolean).join(" ") || u.email;
+function drawAcct(){
+  $("acct").innerHTML = USER
+    ? `<button class="avatar" id="avatarBtn" data-pop-anchor title="${esc(fullName(USER))}">${esc(initials(USER))}</button>`
+    : `<a class="lnk" href="mailto:${SUPPORT}">Contact us</a><button class="hbtn" id="loginBtn">Log in</button>`;
+}
+$("acct").addEventListener("click", e => {
+  if (e.target.closest("#loginBtn")) { openDlg("login"); setTimeout(() => $("lgEmail").focus(), 50); }
+  if (e.target.closest("#avatarBtn")) {
+    if ($("acctPop").classList.contains("open")) { closePops(); return; }
+    $("acctPop").innerHTML = `<div style="padding:6px 8px 10px"><div style="font-weight:700">${esc(fullName(USER))}</div><div class="muted" style="font-size:12px">${esc(USER.email)}</div>
+        <div style="margin-top:6px"><span class="tier ${PAID ? "paid" : ""}">${PAID ? "Paid plan" : "Free plan"}</span></div></div>
+      <div class="sec"><button class="mi" data-a="profile">Profile</button>${PAID ? "" : `<button class="mi" data-a="upgrade">⭐ Upgrade</button>`}
+        <a class="mi" href="mailto:${SUPPORT}" style="color:inherit;text-decoration:none">Contact us</a></div>
+      <div class="sec"><button class="mi" data-a="logout">Log out</button></div>`;
+    openPop("acctPop", $("avatarBtn"));
+    const p = $("acctPop"); p.style.left = Math.max(8, $("avatarBtn").getBoundingClientRect().right - p.offsetWidth) + "px";
+  }
+});
+$("acctPop").addEventListener("click", e => {
+  const a = e.target.closest("[data-a]")?.dataset.a; if (!a) return;
+  closePops();
+  if (a === "profile") openProfile();
+  if (a === "upgrade") upsell("Upgrade to the paid plan", "Get contact details and CRM exports for every lead.");
+  if (a === "logout") { USER = null; saveUser(); drawAcct(); toast("Logged out."); }
+});
+$("loginForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const email = $("lgEmail").value.trim(); $("lgPass").value = "";   // password is never kept
+  const local = email.split("@")[0].split(/[._-]/);
+  const cap = s => s ? s[0].toUpperCase() + s.slice(1) : "";
+  USER = {email, first: cap(local[0]), last: local.length > 1 ? cap(local[1]) : ""};
+  saveUser(); drawAcct(); $("login").classList.remove("open"); toast(`Signed in as ${email}.`);
+});
+function openProfile(){
+  $("pfFirst").value = USER.first || ""; $("pfLast").value = USER.last || ""; $("pfEmail").value = USER.email;
+  $("pfTier").innerHTML = PAID ? `Paid <span class="tier paid">Active</span>` : `Free <span class="tier">Limited</span>`;
+  $("pfUpgrade").textContent = PAID ? "Manage billing" : "Upgrade";
+  openDlg("profile");
+}
+$("pfUpgrade").onclick = () => { if (PAID) toast("Billing comes with the production build."); else { $("profile").classList.remove("open"); upsell("Upgrade to the paid plan", "Get contact details and CRM exports for every lead."); } };
+$("pfSave").onclick = () => { USER.first = $("pfFirst").value.trim(); USER.last = $("pfLast").value.trim(); saveUser(); drawAcct(); $("profile").classList.remove("open"); toast("Profile saved."); };
+drawAcct();
+
+// ---------- layout: map above list, side by side, list only, map only (saved in this browser) ----------
+const SPLIT_DEFAULT = {stack: 40, side: 50};   // % of the space the map gets
+const LAYOUT = {mode: "stack", split: {...SPLIT_DEFAULT}};
+try { const v = JSON.parse(localStorage.getItem("veLayout") || "null");
+  if (v && ["stack","side","list","map"].includes(v.mode)) LAYOUT.mode = v.mode;
+  if (v && v.split) for (const m of ["stack","side"]) if (v.split[m] >= 15 && v.split[m] <= 85) LAYOUT.split[m] = v.split[m];
+} catch(e){}
+const saveLayout = () => { try { localStorage.setItem("veLayout", JSON.stringify(LAYOUT)); } catch(e){} };
+function setLayout(mode){
+  LAYOUT.mode = mode;
+  const m = document.querySelector("main");
+  m.className = mode;
+  if (LAYOUT.split[mode]) m.style.setProperty("--split", LAYOUT.split[mode] + "%");
+  document.querySelectorAll("#layout button").forEach(b => b.classList.toggle("on", b.dataset.l === mode));
+  saveLayout();
+}
+$("layout").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setLayout(b.dataset.l); });
+$("splitter").addEventListener("pointerdown", e => {
+  e.preventDefault();
+  const m = document.querySelector("main"), r = m.getBoundingClientRect(), sp = $("splitter");
+  sp.classList.add("on"); sp.setPointerCapture(e.pointerId);
+  const move = ev => {
+    const pct = LAYOUT.mode === "side" ? (r.right - ev.clientX) / r.width * 100 : (ev.clientY - r.top) / r.height * 100;
+    LAYOUT.split[LAYOUT.mode] = Math.round(Math.min(85, Math.max(15, pct)));
+    m.style.setProperty("--split", LAYOUT.split[LAYOUT.mode] + "%");
+  };
+  const up = () => { sp.classList.remove("on"); sp.removeEventListener("pointermove", move); sp.removeEventListener("pointerup", up); saveLayout(); };
+  sp.addEventListener("pointermove", move); sp.addEventListener("pointerup", up);
+});
+$("splitter").addEventListener("dblclick", () => { LAYOUT.split[LAYOUT.mode] = SPLIT_DEFAULT[LAYOUT.mode]; setLayout(LAYOUT.mode); });
+setLayout(LAYOUT.mode);
+
+// ---------- row density: comfortable / compact (saved in this browser; compact by default) ----------
+function setDensity(d){
+  document.body.classList.toggle("compact", d === "compact");
+  document.querySelectorAll("#density button").forEach(b => b.classList.toggle("on", b.dataset.d === d));
+  try { localStorage.setItem("veDensity", d); } catch(e){}
+}
+$("density").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setDensity(b.dataset.d); });
+{ let d = "compact"; try { d = localStorage.getItem("veDensity") || "compact"; } catch(e){} setDensity(d); }
+
+// ---------- full cell content on hover, when the cell is cut off ----------
+const cellTip = $("cellTip");
+let cellTipT = null, mouseXY = [0, 0];
+const hideCellTip = () => { clearTimeout(cellTipT); cellTip.style.display = "none"; };
+function cellIsCut(td){
+  if (td.scrollWidth > td.clientWidth + 1) return true;
+  return [...td.querySelectorAll(".desc, textarea")].some(el => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1);
+}
+function cellText(td){
+  const ta = td.querySelector("textarea"); if (ta) return ta.value.trim();
+  const c = td.cloneNode(true);
+  c.querySelectorAll("select, .caret, .rz").forEach(x => x.remove());          // dropdown options aren't content
+  c.querySelectorAll("br").forEach(x => x.replaceWith("\n"));
+  c.querySelectorAll("div, a, b ~ b").forEach(x => x.before("\n"));            // one line per part (city, ASN, scope…)
+  return c.textContent.split("\n").map(s => s.replace(/\s+/g, " ").trim()).filter(s => s && !/^[^:]{1,20}:$/.test(s)).join("\n");   // drop empty labels like "Scope:"
+}
+function placeCellTip(){
+  const [x, y] = mouseXY, w = cellTip.offsetWidth, h = cellTip.offsetHeight;
+  cellTip.style.left = Math.min(x + 14, innerWidth - w - 8) + "px";
+  cellTip.style.top = (y + 18 + h > innerHeight ? y - h - 12 : y + 18) + "px";
+}
+$("rows").addEventListener("mousemove", e => { mouseXY = [e.clientX, e.clientY]; if (cellTip.style.display === "block") placeCellTip(); });
+$("rows").addEventListener("mouseover", e => {
+  const td = e.target.closest("td"); if (!td || td.contains(e.relatedTarget)) return;
+  hideCellTip();
+  if (!td.dataset.c || td.querySelector("[data-lock]")) return;               // locked contacts keep the "Pay to see" tip
+  cellTipT = setTimeout(() => {
+    if (td.contains(document.activeElement) && document.activeElement !== document.body) return;   // not while editing
+    const t = cellText(td);
+    if (!t || !cellIsCut(td)) return;
+    cellTip.textContent = t; cellTip.style.display = "block"; placeCellTip();
+  }, 300);
+});
+$("rows").addEventListener("mouseleave", hideCellTip);
+$("rows").addEventListener("focusin", hideCellTip);
+$("tableWrap").addEventListener("scroll", hideCellTip, {passive: true});
+
+// ---------- map legend: collapse to a small pill ----------
+function setLegend(collapsed){
+  $("legend").classList.toggle("collapsed", collapsed);
+  $("lgToggle").setAttribute("aria-expanded", String(!collapsed));
+  try { localStorage.setItem("veLegend", collapsed ? "closed" : "open"); } catch(e){}
+}
+$("lgToggle").onclick = () => setLegend(!$("legend").classList.contains("collapsed"));
+{ let s = null; try { s = localStorage.getItem("veLegend"); } catch(e){}
+  // first visit: start collapsed when the map area is short, so it doesn't cover the pins
+  setLegend(s ? s === "closed" : $("mapWrap").clientHeight < 380); }
+
+// ---------- prototype notice: can be hidden ----------
+$("noticeX").onclick = () => { $("notice").remove(); try { localStorage.setItem("veNotice", "hidden"); } catch(e){} };
+try { if (localStorage.getItem("veNotice") === "hidden") $("notice").remove(); } catch(e){}
+
+// ---------- themes (prototype picker; pick one and we'll make it the default) ----------
+const DEFAULT_THEME = "charcoal";   // chosen 2026-11-30
+const THEMES = {
+  white:   {name:"Clean white + coral", v:{}},
+  coral:   {name:"Coral header", v:{"--bg":"#FBF8F6","--hdr-bg":"#EF4C3F","--hdr-ink":"#ffffff","--hdr-muted":"#FFE1DE","--hdr-line":"rgba(255,255,255,.35)","--hdr-ctl":"rgba(255,255,255,.14)","--accent":"#1F2328","--accent-ink":"#ffffff","--accent-text":"#C9372C","--thead":"#F7F3F1","--map-bg":"#F3ECE8","--state":"#FFFFFF","--stateLine":"#D9CFCA"}},
+  charcoal:{name:"Charcoal + coral (default)", v:{"--bg":"#F6F6F7","--hdr-bg":"#1F2328","--hdr-ink":"#ffffff","--hdr-muted":"#A9AEB5","--hdr-line":"#3A3F46","--hdr-ctl":"#2B3036","--thead":"#F3F4F5","--map-bg":"#E7EBEF"}},
+  navy:    {name:"Navy + blue", v:{"--bg":"#F5F6F8","--ink":"#1B1F24","--muted":"#5F6B7A","--line":"#E3E7EC","--line2":"#D3D9E0","--accent":"#1F5EFF","--accent-soft":"#E5EDFF","--accent-text":"#1F5EFF","--hdr-bg":"#0F1B2D","--hdr-ink":"#ffffff","--hdr-muted":"#9FB0C8","--hdr-line":"#2C3E5A","--hdr-ctl":"#22324A","--thead":"#F0F3F7","--map-bg":"#DFE9F3","--state":"#EEF1F4","--stateLine":"#C9D1DA","--tip-bg":"#0F1B2D"}},
+  safety:  {name:"Site safety (amber)", v:{"--bg":"#F7F6F2","--ink":"#26292E","--accent":"#F2A900","--accent-ink":"#26292E","--accent-soft":"#FFF4D6","--accent-text":"#8A5D00","--hdr-bg":"#26292E","--hdr-ink":"#ffffff","--hdr-muted":"#B5B8BD","--hdr-line":"#3D4148","--hdr-ctl":"#33373D","--thead":"#F4F2EC","--map-bg":"#ECEAE3","--tip-bg":"#26292E"}},
+};
+function applyTheme(id){
+  const root = document.documentElement;
+  Object.values(THEMES).forEach(t => Object.keys(t.v).forEach(k => root.style.removeProperty(k)));
+  Object.entries((THEMES[id] || THEMES[DEFAULT_THEME]).v).forEach(([k, v]) => root.style.setProperty(k, v));
+  try { localStorage.setItem("veTheme2", id); } catch(e){}
+}
+$("theme").innerHTML = Object.entries(THEMES).map(([k, t]) => `<option value="${k}">${t.name}</option>`).join("");
+{ let t = DEFAULT_THEME; try { t = localStorage.getItem("veTheme2") || DEFAULT_THEME; } catch(e){} if (!THEMES[t]) t = DEFAULT_THEME; $("theme").value = t; applyTheme(t); }
+$("theme").addEventListener("change", () => applyTheme($("theme").value));
+function toast(t){ const el=$("toast"); el.textContent=t; el.style.display="block"; clearTimeout(el._t); el._t=setTimeout(()=>el.style.display="none", 2600); }
+
+// ---------- controls ----------
+let qT; $("q").addEventListener("input", () => { clearTimeout(qT); qT = setTimeout(refresh, 200); });
+["state","since","hasContact","status"].forEach(id => $(id).addEventListener("change", () => refresh()));
+$("sort").addEventListener("change", () => { colSort = null; refresh(); });
+$("plan").value = PAID ? "paid" : "free";
+$("plan").addEventListener("change", () => {
+  PAID = $("plan").value === "paid";
+  try { localStorage.setItem("vePlan", PAID ? "paid" : "free"); } catch(e){}
+  ALL.forEach(d => d._s = searchText(d));
+  refresh(true); drawExportBtns();
+});
+// "Pay to see" tooltip on blurred contact cells
+$("rows").addEventListener("mousemove", e => {
+  const tipEl = $("lockTip"), w = e.target.closest("[data-lock]");
+  if (!w) { tipEl.style.display = "none"; return; }
+  tipEl.style.display = "block"; tipEl.style.left = (e.clientX + 12) + "px"; tipEl.style.top = (e.clientY + 14) + "px";
+});
+$("rows").addEventListener("mouseleave", () => $("lockTip").style.display = "none");
+
+// ---------- load ----------
+(async function init(){
+  loadLocalNotes(); loadLocalEdits(); buildHeader();
+  const [us, raw] = await Promise.all([fetch("states.json").then(r=>r.json()), fetch("leads.json").then(r=>r.json())]);
+  // leads.json may be a plain array, or {updated: "YYYY-MM-DD", leads: [...]} once the daily refresh writes it
+  const leads = Array.isArray(raw) ? raw : (raw.leads || []);
+  gStates.selectAll("path").data(topojson.feature(us, us.objects.states).features).join("path")
+    .attr("class","state").attr("d", d3.geoPath());
+  asOf = (!Array.isArray(raw) && raw.updated) || leads.reduce((m, d) => d.sub > m ? d.sub : m, "") || new Date().toISOString().slice(0,10);
+  ALL = leads.map(d => {
+    const p = proj([d.lon, d.lat]);
+    d = {...d, src: d.src || "FAA OE/AAA", permitType: d.type, type: PROJECT_OF(d.type)};
+    return {...d, x: p ? p[0] : null, y: p ? p[1] : null,
+      _s: searchText(d)};
+  });
+  // Any project type not listed in TYPES is added automatically, with a generated name and color
+  const EXTRA = ["#7e57c2","#c0ca33","#5d4037","#ec407a","#29b6f6","#ff7043","#78909c","#ab47bc","#66bb6a","#ffa726"];
+  ALL.forEach(d => { if (!TYPES[d.type]) {
+    const label = d.type.split("$").map(s => s.toLowerCase().replace(/_/g," ")).join(" – ").replace(/^./, c => c.toUpperCase());
+    TYPES[d.type] = {label, color: EXTRA[(Object.keys(TYPES).length) % EXTRA.length]}; typeOn.add(d.type); } });
+  applyAllEdits();
+  const states = [...new Set(ALL.map(d=>d.st))].filter(Boolean).sort();
+  $("state").innerHTML += states.map(s=>`<option>${s}</option>`).join("");
+  const opts = vals => [...new Set(vals)].sort().map(v => `<option>${esc(v)}</option>`).join("");
+  ALL_SRCS = [...new Set(ALL.map(d => d.src))].sort(); ALL_SRCS.forEach(s => srcOn.add(s));
+  $("status").innerHTML += opts(ALL.map(d => d.status || "Not yet available"));
+  const [yy, mm, dd] = asOf.split("-");
+  $("asOf").textContent = `Updated ${new Date(+yy, mm-1, +dd).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})} · ${ALL.length.toLocaleString()} projects`;
+  refresh(); drawExportBtns();
+  applyDefaultView();
+  connectNotes();
+})();
+</script>
+</body>
+</html>
