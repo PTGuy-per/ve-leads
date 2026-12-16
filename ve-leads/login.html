@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VE Leads – Sign in</title>
+<script>window.VE_PUBLIC_PAGE = true;</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.min.js"></script>
+<script src="config.js?v=3"></script>
+<script src="auth.js?v=9"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#F7F7F7;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#222}
+.card{width:min(420px,calc(100% - 32px));background:#fff;border:1px solid #EBEBEB;border-radius:16px;padding:32px 28px;box-shadow:0 8px 28px rgba(0,0,0,.06)}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:22px}
+.brand img{width:36px;height:36px;border-radius:8px}
+.brand b{font-size:20px}.brand span{display:block;font-size:12px;color:#717171}
+h1{font-size:22px;margin:0 0 6px}
+p{font-size:14px;line-height:1.45;margin:0 0 14px}
+.muted{color:#717171;font-size:13px}
+label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+input{width:100%;height:44px;border:1px solid #DDDDDD;border-radius:10px;padding:0 12px;font-size:15px;margin-bottom:12px}
+input:focus{outline:2px solid #EF4C3F;outline-offset:-1px;border-color:transparent}
+#code{letter-spacing:5px;font-size:20px}
+button{width:100%;height:46px;border:0;border-radius:10px;background:#EF4C3F;color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+button:disabled{opacity:.6;cursor:default}
+a{color:#B3261E}
+#msg{color:#c62828;font-size:13px}
+.foot{text-align:center;margin:16px 0 0}
+#qa{margin-top:18px;border-top:1px dashed #F2A900;padding-top:14px}
+#qa summary{cursor:pointer;font-size:13px;font-weight:600;color:#8A5D00}
+#qa .note{font-size:12px;color:#717171;margin:8px 0 10px}
+#qa select{width:100%;height:40px;border:1px solid #DDDDDD;border-radius:10px;padding:0 8px;font-size:14px;margin-bottom:10px}
+#qa button{background:#26292E}
+</style>
+</head>
+<body>
+<form class="card" id="form" autocomplete="on">
+  <div class="brand"><img src="assets/ve-logo.png" alt=""><div><b>VE Leads</b><span>by Value Engineering</span></div></div>
+  <div id="step1">
+    <h1>Sign in</h1>
+    <p class="muted" id="intro">We'll email you a sign-in code. No password needed.</p>
+    <label for="email">Work email</label>
+    <input id="email" type="email" autocomplete="email" placeholder="name@company.com" required>
+  </div>
+  <div id="step2" hidden>
+    <h1>Check your email</h1>
+    <p>We sent a code to <b id="sentTo"></b>. Enter it below, or click the link in the email.</p>
+    <label for="code">Code</label>
+    <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456">
+    <p class="muted">Not there? Check spam, or <a href="#" id="resend">send a new code</a> · <a href="#" id="back">use another email</a></p>
+  </div>
+  <p id="msg" hidden></p>
+  <button id="go" type="submit">Email me a code</button>
+  <details id="qa" hidden>
+    <summary>QA only: sign in as a test account</summary>
+    <p class="note">Test accounts can't receive email, so they use a password instead. The passwords are in <code>.env.qa</code> on Pavan's Mac. This never appears on the live site.</p>
+    <select id="qaWho" aria-label="Test account">
+      <option value="qa-staff@ve-leads.test">qa-staff (VE owner)</option>
+      <option value="qa-customer@ve-leads.test">qa-customer (Texas + California plan)</option>
+      <option value="qa-ended@ve-leads.test">qa-ended (plan ended)</option>
+      <option value="qa-research@ve-leads.test">qa-research (researcher)</option>
+    </select>
+    <input id="qaPw" type="password" autocomplete="current-password" placeholder="Password from .env.qa">
+    <button id="qaGo" type="button">Sign in with password</button>
+    <p id="qaMsg" class="muted" hidden></p>
+  </details>
+  <p class="muted foot">Trouble signing in? <a href="mailto:projects@valueengineersllc.com">Contact us</a></p>
+</form>
+<script>
+const $ = id => document.getElementById(id);
+const NEXT = (() => { const n = new URLSearchParams(location.search).get("next") || "index.html";
+  return /^[a-z]+\.html([?#].*)?$/i.test(n) ? n : "index.html"; })();   // only our own pages
+// Already signed in (or just came back from the email link)? Go straight in.
+try { if ((JSON.parse(localStorage.getItem("veUser") || "null") || {}).email) location.replace(NEXT); } catch(e){}
+// Signed in by clicking the email link (or in another tab): go in.
+if (window.VE_SB) VE_SB.auth.onAuthStateChange((event, session) => { if (session && session.user) setTimeout(() => location.replace(NEXT), 0); });
+let sentTo = "";
+function step(n, msg){
+  $("step1").hidden = n !== 1; $("step2").hidden = n !== 2; $("email").required = n === 1;
+  $("go").textContent = n === 1 ? "Email me a code" : "Sign in";
+  $("msg").hidden = !msg; $("msg").textContent = msg || "";
+  setTimeout(() => $(n === 1 ? "email" : "code").focus(), 30);
+}
+async function send(email){
+  if (!window.VE_AUTH) { step(1, "Sign-in isn't available right now. Please try again later."); return; }
+  $("go").disabled = true; $("go").textContent = "Sending…";
+  const r = await VE_AUTH.sendCode(email);
+  $("go").disabled = false;
+  if (!r.ok) { step(1, r.msg); return; }
+  sentTo = email; $("sentTo").textContent = email; $("code").value = ""; step(2);
+}
+$("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (!$("step1").hidden) { const email = $("email").value.trim(); if (email) send(email); return; }
+  const code = $("code").value.trim(); if (!code) return;
+  $("go").disabled = true; $("go").textContent = "Checking…";
+  const r = await VE_AUTH.verifyCode(sentTo, code);
+  $("go").disabled = false;
+  if (!r.ok) { step(2, r.msg); return; }
+  location.replace(NEXT);
+});
+$("resend").onclick = e => { e.preventDefault(); send(sentTo); };
+$("back").onclick = e => { e.preventDefault(); step(1); };
+step(1);
+// QA only: password sign-in for the test accounts (live accounts have no passwords)
+if (window.VE_SB && window.VE_CONFIG && VE_CONFIG.env === "qa") {
+  $("qa").hidden = false;
+  $("qaGo").onclick = async () => {
+    const pw = $("qaPw").value; if (!pw) { $("qaPw").focus(); return; }
+    $("qaGo").disabled = true; $("qaGo").textContent = "Signing in…"; $("qaMsg").hidden = true;
+    const { error } = await VE_SB.auth.signInWithPassword({ email: $("qaWho").value, password: pw });
+    $("qaGo").disabled = false; $("qaGo").textContent = "Sign in with password";
+    if (error) { $("qaMsg").hidden = false; $("qaMsg").textContent = "That didn't work: " + error.message; return; }
+    location.replace(NEXT);
+  };
+  $("qaPw").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("qaGo").click(); } });
+}
+if (new URLSearchParams(location.search).get("again")) $("intro").textContent = "For your security, please sign in again. We'll email you a code.";
+</script>
+</body>
+</html>

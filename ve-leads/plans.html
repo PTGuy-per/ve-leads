@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VE Leads – Plans</title>
+<link rel="icon" href="assets/ve-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.min.js"></script>
+<script src="config.js?v=3"></script>
+<script src="pricing.js?v=13"></script>
+<script>window.VE_PUBLIC_PAGE = true;</script>
+<script src="auth.js?v=9"></script>
+<style>
+html{color-scheme:light}
+:root{
+  --brand:#EF4C3F; --bg:#F6F6F7; --panel:#fff; --ink:#1F2328; --muted:#6B7078; --line:#E6E7EA; --line2:#D5D8DC;
+  --accent:#EF4C3F; --accent-soft:#FDECEA; --accent-text:#B3261E; --hdr-bg:#1F2328; --hdr-ink:#fff; --hdr-muted:#A9AEB5; --hdr-line:#3A3F46;
+  --major:#7A4B00; --major-soft:#FFF4D6; --map-bg:#E7EBEF; --state:#FFFFFF; --stateLine:#C9CED4; --ok:#1E7B4B;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+button,input,select{font:inherit;color:inherit}
+a{color:inherit}
+header{display:flex;align-items:center;gap:12px;padding:10px 20px;background:var(--hdr-bg);color:var(--hdr-ink);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none}
+.brand img{width:32px;height:32px;border-radius:8px}
+.brand h1{font-size:17px;margin:0;font-weight:700}
+.tag{font-size:11px;color:var(--hdr-muted);border:1px dashed var(--hdr-line);border-radius:999px;padding:2px 9px}
+.tag b{color:#fff;font-weight:600}
+.spacer{flex:1}
+.hlink{color:var(--hdr-ink);text-decoration:none;font-size:13px;border:1px solid var(--hdr-line);border-radius:8px;padding:6px 12px}
+.hlink:hover{background:#2B3036}
+.proto{background:#FFF8E6;color:#6D5300;border-bottom:1px solid #F3E2A6;padding:7px 20px;font-size:12.5px}
+.wrap{max-width:1200px;margin:0 auto;padding:24px 20px 60px}
+.top{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.top h2{margin:0;font-size:24px;letter-spacing:-.3px}
+.top p{margin:4px 0 0;color:var(--muted)}
+.seg{display:inline-flex;background:#fff;border:1px solid var(--line2);border-radius:999px;padding:3px}
+.seg button{border:0;background:none;padding:6px 14px;border-radius:999px;cursor:pointer;font-size:13px;color:var(--muted)}
+.seg button.on{background:var(--ink);color:#fff}
+.seg .save{color:var(--ok);font-weight:600;margin-left:4px}
+.seg button.on .save{color:#9FE3BF}
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px}
+.plan{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:18px;cursor:pointer;text-align:left;position:relative;transition:border-color .15s, box-shadow .15s}
+.plan:hover{border-color:var(--line2);box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.plan.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.plan h3{margin:0 0 2px;font-size:16px}
+.plan .blurb{color:var(--muted);font-size:13px;min-height:38px}
+.plan .price{font-size:30px;font-weight:700;letter-spacing:-.5px;margin:10px 0 0}
+.plan .price small{font-size:13px;font-weight:500;color:var(--muted);letter-spacing:0}
+.plan .yr{font-size:12px;color:var(--muted);min-height:18px}
+.plan ul{list-style:none;padding:0;margin:12px 0 0;font-size:13px}
+.plan li{padding:3px 0 3px 20px;position:relative}
+.plan li::before{content:"✓";position:absolute;left:0;color:var(--ok);font-weight:700}
+.badge{position:absolute;top:14px;right:14px;font-size:11px;font-weight:600;border-radius:999px;padding:2px 9px;background:var(--accent-soft);color:var(--accent-text)}
+.badge.cur{background:#E3F4EA;color:var(--ok)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.card .hd{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap;position:sticky;top:0;z-index:6;background:var(--panel);border-radius:14px 14px 0 0}
+.card .hd h3{margin:0;font-size:15px}
+.meter{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.bar{width:120px;height:8px;background:#EEF0F2;border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ink);border-radius:99px;transition:width .2s}
+.meter.over{color:var(--accent-text)} .meter.over .bar i{background:var(--accent)}
+.search{height:32px;border:1px solid var(--line2);border-radius:8px;padding:0 10px;width:170px}
+.lnk{background:none;border:0;color:var(--accent-text);cursor:pointer;font-size:13px;padding:0;text-decoration:underline}
+.mapbox{background:var(--map-bg);border-bottom:1px solid var(--line);position:relative}
+#map{display:block;width:100%;height:auto}
+.st{fill:var(--state);stroke:var(--stateLine);stroke-width:.8;cursor:pointer;transition:fill .12s}
+.st:hover{fill:#FFE3E0}
+.st.s2{fill:var(--major-soft)}
+.st.s3{fill:#FBD98A}
+.st.on{fill:var(--accent);stroke:#fff}
+.st.na{cursor:default}
+.lab{font-size:10px;fill:#555;pointer-events:none;text-anchor:middle;font-weight:600}
+.lab.on{fill:#fff}
+.legend{position:absolute;left:10px;bottom:10px;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px;display:flex;gap:12px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:12px;height:12px;border-radius:3px;border:1px solid var(--stateLine);display:inline-block}
+#mtip{position:absolute;pointer-events:none;background:#1F2328;color:#fff;font-size:12px;padding:6px 9px;border-radius:7px;display:none;white-space:nowrap}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;padding:14px 16px}
+.chip{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:9px;padding:7px 9px;cursor:pointer;background:#fff;font-size:13px;user-select:none}
+.chip:hover{border-color:var(--line2)}
+.chip.on{border-color:var(--accent);background:var(--accent-soft)}
+.chip input{accent-color:var(--accent);margin:0}
+.chip .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip .n{color:var(--muted);font-size:11.5px;white-space:nowrap}
+.mj{font-size:10.5px;font-weight:700;color:var(--major);background:var(--major-soft);border-radius:5px;padding:1px 5px;white-space:nowrap}
+.mj.s3{background:#FBD98A}
+.chip .cd{color:var(--muted);font-weight:500}
+.info{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;border:1px solid var(--line2);font-size:10.5px;font-weight:700;color:var(--muted);cursor:help;position:relative;vertical-align:1px;margin-left:4px;font-style:normal;background:#fff}
+.info:hover::after,.info:focus::after{content:attr(data-tip);position:absolute;left:50%;top:calc(100% + 8px);transform:translateX(-50%);width:260px;background:#1F2328;color:#fff;font-size:12px;font-weight:400;line-height:1.45;padding:8px 10px;border-radius:8px;z-index:30;text-align:left;white-space:normal}
+.sum .mrow{display:flex;align-items:center;gap:8px}
+.sum .mrow .bar{width:90px}
+.sum .over{color:var(--accent-text);font-weight:600}
+.allnote{padding:16px;color:var(--muted)}
+.sum{position:sticky;top:16px;padding:16px}
+.sum h3{margin:0 0 10px;font-size:15px}
+.row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:13.5px}
+.row .k{color:var(--muted)}
+.sts{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 8px}
+.sts span{font-size:11.5px;border:1px solid var(--line2);border-radius:6px;padding:1px 6px}
+.sts span.m{background:var(--major-soft);border-color:#F1D48A}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--line2);border-radius:8px}
+.stepper button{border:0;background:none;width:28px;height:28px;cursor:pointer;font-size:16px}
+.stepper span{min-width:22px;text-align:center}
+.total{border-top:1px solid var(--line);margin-top:8px;padding-top:12px}
+.total .big{font-size:26px;font-weight:700;letter-spacing:-.4px}
+.total .small{color:var(--muted);font-size:12px}
+.btn{display:block;width:100%;border:0;border-radius:10px;padding:12px;background:var(--accent);color:#fff;font-weight:600;cursor:pointer;margin-top:14px;font-size:14.5px}
+.btn:disabled{background:#D5D8DC;cursor:not-allowed}
+.warn{background:var(--accent-soft);color:var(--accent-text);border-radius:8px;padding:8px 10px;font-size:12.5px;margin-top:10px}
+.fine{color:var(--muted);font-size:11.5px;margin-top:10px;text-align:center}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+.overlay.open{display:flex}
+.dialog{background:#fff;border-radius:16px;max-width:440px;width:100%;padding:24px;text-align:center}
+.dialog .ic{font-size:36px}
+.dialog h3{margin:8px 0 6px}
+.dialog p{color:var(--muted);margin:0 0 6px}
+.dialog .btn{display:inline-block;width:auto;padding:10px 18px;text-decoration:none}
+.ghost{background:none;border:1px solid var(--line2);border-radius:10px;padding:10px 18px;cursor:pointer;margin-top:14px;margin-left:6px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1F2328;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;display:none;z-index:60;max-width:calc(100% - 32px)}
+#toast button{background:none;border:0;color:#FFB4AD;font-weight:700;text-decoration:underline;cursor:pointer;padding:0;margin-left:6px}
+.plan.flash{animation:flash 1.6s ease}
+@keyframes flash{0%,100%{box-shadow:0 0 0 0 rgba(239,76,63,0)}30%{box-shadow:0 0 0 6px rgba(239,76,63,.35)}}
+.warn button{background:none;border:0;padding:0;color:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+@media (max-width:900px){ .plans{grid-template-columns:1fr} .grid{grid-template-columns:1fr} .sum{position:static} .plan .blurb{min-height:0} }
+@media (max-width:520px){ .wrap{padding:16px 16px 40px} .top h2{font-size:20px} .list{grid-template-columns:1fr 1fr} .legend{display:none} .search{width:100%} }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="index.html"><img src="assets/ve-logo.png" alt="Value Engineering logo"><h1>VE Leads</h1></a>
+  <span class="tag">by <b>Value Engineering</b></span>
+  <span class="spacer"></span>
+  <a class="hlink" href="index.html">← Back to leads</a>
+</header>
+<div class="proto"><b>Prototype.</b> Prices are placeholders. Nothing is charged: payment through Stripe comes with the production build. Your choice is saved in this browser so the lead finder can show only your states.</div>
+
+<div class="wrap">
+  <div class="top">
+    <div style="flex:1;min-width:240px"><h2>Pick a plan and your states</h2>
+      <p>Every plan includes the map, the project list, regular updates, saved searches and CSV export.</p></div>
+    <div class="seg" id="billing" role="group" aria-label="Billing"><button data-b="monthly" class="on">Monthly</button><button data-b="annual">Yearly <span class="save" id="saveTxt"></span></button></div>
+  </div>
+
+  <div class="plans" id="plans"></div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="hd">
+        <h3>Your states <i class="info" tabindex="0" id="slotInfo" aria-label="What is a slot?">i</i></h3>
+        <div class="meter" id="meter"><div class="bar"><i id="barFill"></i></div><span id="meterTxt"></span></div>
+        <span class="spacer"></span>
+        <input class="search" id="q" type="search" placeholder="Find a state…" aria-label="Find a state">
+        <button class="lnk" id="clear">Clear</button>
+      </div>
+      <div class="mapbox">
+        <svg id="map" viewBox="0 0 975 610" role="img" aria-label="Map of US states. Click a state to add or remove it."></svg>
+        <div class="legend"><span><i style="background:var(--accent);border-color:var(--accent)"></i>Selected</span><span><i style="background:#fff"></i>1 slot</span><span><i style="background:var(--major-soft)"></i>2 slots</span><span><i style="background:#FBD98A"></i>3 slots</span></div>
+        <div id="mtip"></div>
+      </div>
+      <div id="listWrap"><div class="list" id="list"></div></div>
+    </div>
+
+    <div class="card sum" id="summary"></div>
+  </div>
+</div>
+
+<div class="overlay" id="done"><div class="dialog" role="dialog" aria-label="Plan saved">
+  <div class="ic">✅</div><h3 id="doneT">You're all set</h3><p id="doneP"></p>
+  <a class="btn" href="index.html">Go to the lead finder</a><button class="ghost" id="doneX">Stay here</button>
+</div></div>
+<div id="toast"></div>
+
+<script>
+// Wait for the shared data (pricing, companies, team) from the database first: pricing.js
+(async () => { await VE_DATA.ready();
+window.toast = toast;   // so failed saves can show a message
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const P = loadPricing();
+const current = loadSub();
+// States the customer already has keep the slot count they were bought at, until renewal
+const cost = st => current?.slotsAtPurchase?.[st] ?? slotCost(st, P);
+let planId = current?.plan && P.plans.some(p => p.id === current.plan) ? current.plan : "starter";
+let billing = current?.billing || "monthly";
+let extraSeats = current?.extraSeats || 0;
+const picked = new Set(current?.states || []);
+const plan = () => P.plans.find(p => p.id === planId);
+const isAll = () => plan().slots == null;
+function toast(t, action){
+  const el = $("toast"); el.textContent = t;
+  if (action) { const b = document.createElement("button"); b.textContent = action.label; b.onclick = () => { el.style.display = "none"; action.fn(); }; el.appendChild(b); }
+  el.style.display = "block"; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = "none", action ? 6500 : 3200);
+}
+// Scroll up to the plan cards and highlight one
+function showPlan(id){
+  $("plans").scrollIntoView({behavior: "smooth", block: "start"});
+  const card = document.querySelector(`.plan[data-p="${id}"]`);
+  if (card) { card.classList.remove("flash"); void card.offsetWidth; card.classList.add("flash"); }
+}
+
+$("slotInfo").dataset.tip = SLOT_HELP + " Rule now: " + ruleText(P) + ".";
+$("saveTxt").textContent = `${P.annualMonthsFree} months free`;
+
+function drawPlans(){
+  $("plans").innerHTML = P.plans.map(p => {
+    const pr = priceOf(p, 0, billing, P);
+    return `<button class="plan ${p.id === planId ? "on" : ""}" data-p="${p.id}">
+      ${current?.plan === p.id ? `<span class="badge cur">Current plan</span>` : p.id === "regional" ? `<span class="badge">Most popular</span>` : ""}
+      <h3>${esc(p.name)}</h3><div class="blurb">${esc(p.blurb || "")}</div>
+      <div class="price">${money(pr.effectiveMonthly)}<small> / month</small></div>
+      <div class="yr">${billing === "annual" ? `${money(pr.due)} billed yearly` : "billed monthly, cancel anytime"}</div>
+      <ul><li>${p.slots == null ? "<b>All states</b>" : `Up to <b>${p.slots}</b> state slots<i class="info" tabindex="0" data-tip="${esc(SLOT_HELP)}">i</i>`}</li>
+        <li>${p.seats} user${p.seats > 1 ? "s" : ""} included, more at ${money(P.extraSeat)}/user</li>
+        <li>Export to CSV (Excel)</li></ul></button>`;
+  }).join("");
+  $("plans").querySelectorAll(".plan").forEach(b => b.onclick = () => { planId = b.dataset.p; drawAll(); });
+}
+
+function toggleState(st){
+  if (isAll()) { toast(`The ${plan().name} plan already includes every state.`); return; }
+  if (picked.has(st)) { picked.delete(st); drawAll(); return; }
+  const used = slotsUsed([...picked], P, cost), c = cost(st);
+  if (used + c > plan().slots) {
+    const bigger = P.plans.find(p => (p.slots == null || p.slots >= used + c) && p.monthly > plan().monthly);
+    toast(`${STATE_NAMES[st]} needs ${c} slot${c > 1 ? "s" : ""}; you have ${plan().slots - used} left.${bigger ? ` The ${bigger.name} plan gives you ${bigger.slots ?? "all"} ${bigger.slots ? "slots" : "states"}.` : ""}`,
+      bigger ? {label: `See ${bigger.name} ↑`, fn: () => showPlan(bigger.id)} : null);
+    return;
+  }
+  picked.add(st); drawAll();
+}
+
+// ---------- map ----------
+let stPaths, stLabels;
+async function drawMap(){
+  const us = await fetch("states.json").then(r => r.json());
+  const feats = topojson.feature(us, us.objects.states).features.filter(f => CODE_OF_NAME[f.properties.name]);
+  const path = d3.geoPath(), svg = d3.select("#map");
+  stPaths = svg.append("g").selectAll("path").data(feats).join("path")
+    .attr("d", path).attr("class", "st")
+    .on("click", (e, f) => toggleState(CODE_OF_NAME[f.properties.name]))
+    .on("mousemove", (e, f) => {
+      const st = CODE_OF_NAME[f.properties.name], r = $("map").parentElement.getBoundingClientRect(), t = $("mtip");
+      t.innerHTML = `<b>${esc(f.properties.name)} (${st})</b> · ~${VOL.q[st] || 0} projects in 3 months · ${cost(st)} slot${cost(st) > 1 ? "s" : ""}`;
+      t.style.display = "block"; t.style.left = Math.min(e.clientX - r.left + 12, r.width - t.offsetWidth - 6) + "px"; t.style.top = (e.clientY - r.top + 14) + "px";
+    })
+    .on("mouseleave", () => $("mtip").style.display = "none");
+  const small = new Set(["RI","DE","DC","CT","NJ","MA","VT","NH","MD"]);
+  stLabels = svg.append("g").selectAll("text").data(feats.filter(f => !small.has(CODE_OF_NAME[f.properties.name]))).join("text")
+    .attr("class", "lab").attr("transform", f => `translate(${path.centroid(f)})`).attr("dy", "0.35em")
+    .text(f => CODE_OF_NAME[f.properties.name]);
+  paintMap();
+}
+function paintMap(){
+  if (!stPaths) return;
+  const all = isAll();
+  stPaths.attr("class", f => { const st = CODE_OF_NAME[f.properties.name];
+    return `st s${Math.min(3, cost(st))} ${all || picked.has(st) ? "on" : ""} ${all ? "na" : ""}`; });
+  stLabels.attr("class", f => `lab ${all || picked.has(CODE_OF_NAME[f.properties.name]) ? "on" : ""}`);
+}
+
+// ---------- list ----------
+function drawList(){
+  if (isAll()) { $("listWrap").innerHTML = `<div class="allnote">The <b>${esc(plan().name)}</b> plan includes all ${ALL_STATE_CODES.length} states (and DC). Nothing to pick.</div>`; return; }
+  if (!$("list")) $("listWrap").innerHTML = `<div class="list" id="list"></div>`;
+  const q = $("q").value.trim().toLowerCase();
+  const codes = ALL_STATE_CODES.filter(st => !q || STATE_NAMES[st].toLowerCase().includes(q) || st.toLowerCase() === q);
+  $("list").innerHTML = codes.map(st => `<label class="chip ${picked.has(st) ? "on" : ""}">
+      <input type="checkbox" data-st="${st}" ${picked.has(st) ? "checked" : ""}>
+      <span class="nm">${esc(STATE_NAMES[st])} <span class="cd">(${st})</span></span>${cost(st) > 1 ? `<span class="mj s${Math.min(3, cost(st))}">${cost(st)} slots</span>` : ""}<span class="n">~${VOL.m[st] || 0}/mo</span></label>`).join("")
+    || `<div class="allnote">No state matches “${esc(q)}”.</div>`;
+  $("list").querySelectorAll("input").forEach(i => i.onchange = e => { e.preventDefault(); i.checked = picked.has(i.dataset.st); toggleState(i.dataset.st); });
+}
+$("q").addEventListener("input", drawList);
+$("clear").onclick = () => { picked.clear(); drawAll(); };
+
+// ---------- summary ----------
+function drawSummary(){
+  const p = plan(), all = isAll(), used = slotsUsed([...picked], P, cost);
+  const over = !all && used > p.slots;
+  $("meter").classList.toggle("over", over);
+  $("meter").style.visibility = all ? "hidden" : "";
+  $("barFill").style.width = all ? "100%" : Math.min(100, used / p.slots * 100) + "%";
+  $("meterTxt").textContent = all ? "" : `${used} of ${p.slots} slots used`;
+  const pr = priceOf(p, extraSeats, billing, P);
+  const list = all ? [] : [...picked].sort();
+  const leads = all ? Object.values(VOL.m).reduce((a, b) => a + b, 0) : list.reduce((s, st) => s + (VOL.m[st] || 0), 0);
+  const unchanged = current && current.plan === planId && current.billing === billing && (current.extraSeats || 0) === extraSeats &&
+    JSON.stringify([...(current.states || [])].sort()) === JSON.stringify(list);
+  $("summary").innerHTML = `<h3>Summary</h3>
+    <div class="row"><span class="k">Plan</span><b>${esc(p.name)}</b></div>
+    <div class="row"><span class="k">States</span><span>${all ? "All states" : `${list.length} state${list.length === 1 ? "" : "s"}`}</span></div>
+    ${list.length ? `<div class="sts">${list.map(st => `<span class="${cost(st) > 1 ? "m" : ""}" title="${esc(STATE_NAMES[st])} · ${cost(st)} slot${cost(st) > 1 ? "s" : ""}">${st}${cost(st) > 1 ? ` ·${cost(st)}` : ""}</span>`).join("")}</div>` : ""}
+    <div class="row"><span class="k">Slots used <i class="info" tabindex="0" data-tip="${esc(SLOT_HELP)}">i</i></span>${all ? "<span>Not needed</span>" : `<span class="mrow"><span class="bar"><i style="width:${Math.min(100, used / p.slots * 100)}%;${over ? "background:var(--accent)" : ""}"></i></span><span class="${over ? "over" : ""}">${used} of ${p.slots}</span></span>`}</div>
+    <div class="row"><span class="k">Projects in these states</span><span>~${leads.toLocaleString()} / month</span></div>
+    <div class="row"><span class="k">Users</span><span>${p.seats} included${extraSeats ? ` + ${extraSeats}` : ""}</span></div>
+    <div class="row"><span class="k">Extra users <small>(${money(P.extraSeat)}/mo each)</small></span>
+      <span class="stepper"><button id="seatM" aria-label="Fewer extra users">−</button><span>${extraSeats}</span><button id="seatP" aria-label="More extra users">+</button></span></div>
+    <div class="total"><div class="row" style="align-items:baseline"><span class="k">${billing === "annual" ? "Due today (1 year)" : "Due today (1 month)"}</span><span class="big">${money(pr.due)}</span></div>
+      <div class="small">${billing === "annual" ? `${money(pr.effectiveMonthly)}/month, ${P.annualMonthsFree} months free compared with monthly billing.` : "Renews monthly. Cancel anytime."} Prices exclude tax.</div></div>
+    ${over ? `<div class="warn">You've picked ${used} slots, but ${esc(p.name)} has ${p.slots}. Remove ${used - p.slots} slot${used - p.slots > 1 ? "s" : ""} or <button id="toPlans">choose a bigger plan ↑</button></div>` : ""}
+    ${!all && !list.length ? `<div class="warn">Pick at least one state on the map or in the list.</div>` : ""}
+    <button class="btn" id="pay" ${over || (!all && !list.length) || unchanged ? "disabled" : ""}>${unchanged ? "This is your current plan" : current ? "Update my plan" : "Continue to payment"}</button>
+    <div class="fine">🔒 Secure payment by Stripe (production build). You can change states once a month.</div>`;
+  if ($("toPlans")) $("toPlans").onclick = () => showPlan((P.plans.find(x => x.slots == null || x.slots >= used) || P.plans[P.plans.length - 1]).id);
+  $("seatM").onclick = () => { extraSeats = Math.max(0, extraSeats - 1); drawSummary(); };
+  $("seatP").onclick = () => { extraSeats = Math.min(50, extraSeats + 1); drawSummary(); };
+  $("pay").onclick = () => {
+    saveSub({plan: planId, states: all ? [] : list, slotsAtPurchase: Object.fromEntries(list.map(st => [st, cost(st)])), extraSeats, billing, since: new Date().toISOString().slice(0, 10)});
+    $("doneT").textContent = current ? "Plan updated" : "You're all set";
+    $("doneP").textContent = `${p.name} plan, ${all ? "all states" : list.join(", ")}. In production this step opens Stripe Checkout; here nothing is charged.`;
+    $("done").classList.add("open");
+  };
+}
+$("doneX").onclick = () => location.reload();
+$("done").addEventListener("click", e => { if (e.target.id === "done") location.reload(); });
+
+$("billing").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; billing = b.dataset.b; drawAll(); });
+function drawAll(){
+  document.querySelectorAll("#billing button").forEach(b => b.classList.toggle("on", b.dataset.b === billing));
+  drawPlans(); drawList(); paintMap(); drawSummary();
+}
+(async () => {
+  try { await loadVolumes(); } catch(e) {}
+  drawAll(); drawMap();
+})();
+})();
+</script>
+</body>
+</html>

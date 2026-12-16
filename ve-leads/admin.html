@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VE Leads – Admin</title>
+<link rel="icon" href="assets/ve-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.min.js"></script>
+<script src="config.js?v=3"></script>
+<script src="pricing.js?v=13"></script>
+<script src="auth.js?v=9"></script>
+<style>
+html{color-scheme:light}
+:root{
+  --bg:#F6F6F7; --panel:#fff; --ink:#1F2328; --muted:#6B7078; --line:#E6E7EA; --line2:#D5D8DC;
+  --accent:#EF4C3F; --accent-soft:#FDECEA; --accent-text:#B3261E; --hdr-bg:#1F2328; --hdr-muted:#A9AEB5; --hdr-line:#3A3F46;
+  --major:#7A4B00; --major-soft:#FFF4D6; --ok:#1E7B4B; --ok-soft:#E3F4EA; --warn:#8A5D00; --warn-soft:#FFF4D6; --thead:#F3F4F5;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:13.5px/1.45 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:12px;padding:10px 20px;background:var(--hdr-bg);color:#fff;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff}
+.brand img{width:32px;height:32px;border-radius:8px}
+.brand h1{font-size:17px;margin:0;font-weight:700}
+.staff{font-size:11px;font-weight:600;background:var(--accent);color:#fff;border-radius:999px;padding:2px 9px}
+.spacer{flex:1}
+.hlink{color:#fff;text-decoration:none;font-size:13px;border:1px solid var(--hdr-line);border-radius:8px;padding:6px 12px}
+.hlink:hover{background:#2B3036}
+.proto{background:#FFF8E6;color:#6D5300;border-bottom:1px solid #F3E2A6;padding:7px 20px;font-size:12.5px}
+.wrap{max-width:1280px;margin:0 auto;padding:18px 20px 60px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line2);margin-bottom:16px}
+.tabs button{border:0;background:none;padding:10px 14px;cursor:pointer;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button.on{color:var(--ink);border-color:var(--accent)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.kpi .l{color:var(--muted);font-size:12px}
+.kpi .v{font-size:22px;font-weight:700;letter-spacing:-.3px;margin-top:2px}
+.tysec{margin-bottom:12px}
+.tysec>summary{cursor:pointer;padding:14px 18px;font-weight:600;font-size:15px;list-style:none;display:flex;gap:10px;align-items:baseline}
+.tysec>summary::-webkit-details-marker{display:none}
+.tysec>summary::before{content:"▸";color:var(--muted);width:12px}
+.tysec[open]>summary::before{content:"▾"}
+.tysec .tybody{padding:0 18px 16px}
+.tycode{font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.tbl.ty tbody tr{cursor:default}
+.tyex{font-size:12px;color:var(--muted);max-width:520px}
+.tyex b{color:var(--ink);font-weight:500}
+.bar{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.inp{height:34px;border:1px solid var(--line2);border-radius:8px;padding:0 10px;background:#fff}
+.btn{height:34px;border:1px solid var(--line2);background:#fff;border-radius:8px;padding:0 14px;cursor:pointer;font-weight:500;white-space:nowrap}
+.btn:hover{background:#F3F4F5}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.pri:disabled{opacity:.45;cursor:default;filter:none}
+.btn.pri:hover{filter:brightness(.95)}
+.btn.danger{color:var(--accent-text)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{background:var(--thead);text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl tr:last-child td{border-bottom:0}
+.tbl tbody tr{cursor:pointer}
+.tbl tbody tr:hover{background:#FAFAFA}
+.tbl tbody tr.sel{background:#FFF6E5}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.pill{display:inline-block;font-size:11.5px;font-weight:600;border-radius:999px;padding:1px 8px;white-space:nowrap}
+.pill.active{background:var(--ok-soft);color:var(--ok)}
+.pill.trial{background:#E5EDFF;color:#1F4FBF}
+.pill.past_due{background:var(--warn-soft);color:var(--warn)}
+.pill.cancelled{background:#EEF0F2;color:var(--muted)}
+.sts{display:flex;flex-wrap:wrap;gap:3px}
+.sts span{font-size:11px;border:1px solid var(--line2);border-radius:5px;padding:0 5px}
+.sts span.m{background:var(--major-soft);border-color:#F1D48A}
+.wrap2{overflow-x:auto}
+/* drawer */
+.shade{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;z-index:40}
+.shade.open{display:block}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:#fff;z-index:41;transform:translateX(100%);transition:transform .2s;display:flex;flex-direction:column;box-shadow:-8px 0 30px rgba(0,0,0,.12)}
+.drawer.open{transform:none}
+.dh{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.dh h3{margin:0;font-size:16px;flex:1}
+.x{border:0;background:none;font-size:22px;cursor:pointer;color:var(--muted);line-height:1}
+.db{flex:1;overflow:auto;padding:16px 18px}
+.df{display:flex;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
+.sec{margin-bottom:18px}
+.sec h4{margin:0 0 6px;font-size:13px}
+.sec .hint{color:var(--muted);font-size:12px;margin:-2px 0 8px}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fld label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+.fld .inp,.fld select{width:100%}
+select.inp{padding:0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.dchip{display:inline-flex;align-items:center;gap:4px;background:#F3F4F5;border:1px solid var(--line2);border-radius:999px;padding:2px 4px 2px 10px;font-size:12.5px}
+.dchip button{border:0;background:none;cursor:pointer;color:var(--muted);font-size:15px;line-height:1;padding:0 4px}
+.warnbox{background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:7px 10px;font-size:12px;margin-top:8px}
+.meter{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);margin-bottom:8px}
+.mbar{width:110px;height:7px;background:#EEF0F2;border-radius:99px;overflow:hidden}
+.mbar i{display:block;height:100%;background:var(--ink)}
+.meter.over{color:var(--accent-text)} .meter.over .mbar i{background:var(--accent)}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:4px}
+.sbtn{border:1px solid var(--line2);background:#fff;border-radius:7px;padding:4px 0;cursor:pointer;font-size:12px;font-weight:600;position:relative}
+.sbtn.m{background:var(--major-soft);border-color:#F1D48A}
+.sbtn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.sbtn:disabled{cursor:default}
+.sbtn small{display:block;font-weight:400;font-size:10px;opacity:.75}
+.users td{padding:7px 8px;font-size:12.5px;cursor:default}
+.users select{height:28px;border:1px solid var(--line2);border-radius:6px;background:#fff}
+.lnk{border:0;background:none;color:var(--accent-text);cursor:pointer;padding:0;font-size:12.5px;text-decoration:underline}
+textarea.inp{width:100%;height:70px;padding:8px 10px;resize:vertical}
+/* pricing tab */
+.pgrid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;align-items:start}
+.pcard{padding:16px}
+.pcard h3{margin:0 0 4px;font-size:15px}
+.ptbl td{padding:6px 6px;border-bottom:1px solid var(--line)}
+.ptbl td .inp{width:100%;height:32px}
+.ptbl th{padding:6px;text-align:left;font-size:12px;color:var(--muted);font-weight:600}
+.sgrid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:5px}
+.mchip{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:12.5px;cursor:pointer;background:#fff}
+.sbtn.s3{background:#FBD98A;border-color:#E8B94A}
+.sbtn.on,.sbtn.on.m,.sbtn.on.s3{background:var(--accent);border-color:var(--accent);color:#fff}
+.sbtn[data-tip]:hover::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);background:#1F2328;color:#fff;font-size:11.5px;font-weight:500;white-space:nowrap;padding:5px 8px;border-radius:6px;z-index:5;pointer-events:none}
+.legend2{display:flex;gap:12px;font-size:11.5px;color:var(--muted);margin:0 0 8px;flex-wrap:wrap}
+.legend2 i{display:inline-block;width:11px;height:11px;border-radius:3px;border:1px solid var(--line2);vertical-align:-1px;margin-right:4px}
+.stHint{font-size:12px;border-radius:8px;padding:7px 10px;margin-top:8px;background:#F3F4F5;color:var(--ink)}
+.tl{list-style:none;margin:0;padding:0;border-left:2px solid var(--line);margin-left:6px}
+.tl li{position:relative;padding:0 0 12px 16px;font-size:12.5px}
+.tl li::before{content:"";position:absolute;left:-6px;top:4px;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid var(--line2)}
+.tl li.bill::before{border-color:var(--ok)}
+.tl li.fail::before{border-color:var(--accent);background:var(--accent)}
+.tl .when{color:var(--muted);font-size:11.5px}
+.tl .amt{font-weight:600}
+.vtbl td,.vtbl th{padding:8px 10px;border-bottom:1px solid var(--line);font-size:12.5px;text-align:left;vertical-align:top}
+.vtbl th{color:var(--muted);font-weight:600;font-size:12px;background:var(--thead)}
+.ovc{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.ovc .inp{height:28px;font-size:12px}
+.custom{font-size:10.5px;font-weight:700;color:var(--accent-text);background:var(--accent-soft);border-radius:5px;padding:0 5px;margin-left:4px}
+.why{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+.xbtn{border:0;background:none;color:var(--muted);cursor:pointer;font-size:15px;padding:0 4px}
+.more{border:0;background:none;color:var(--accent-text);cursor:pointer;padding:0;font-size:12.5px;text-decoration:underline;margin-top:4px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal.open{display:flex}
+.mbox{background:#fff;border-radius:14px;width:min(900px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column}
+.mbox .db{padding:16px 18px}
+.inuse{position:relative;font-size:12px;color:var(--muted);white-space:nowrap;cursor:help;border-bottom:1px dotted var(--muted)}
+.inuse:hover::after,.inuse:focus::after{content:attr(data-tip);position:absolute;right:0;top:calc(100% + 6px);width:260px;white-space:normal;background:#1F2328;color:#fff;font-size:12px;line-height:1.45;padding:8px 10px;border-radius:8px;z-index:20}
+.cur{font-size:11px;font-weight:700;background:var(--ok-soft);color:var(--ok);border-radius:999px;padding:1px 7px}
+.sts span.s3{background:#FBD98A}
+.rtbl td{padding:5px 6px;border-bottom:1px solid var(--line);font-size:12.5px}
+.rtbl th{padding:6px;text-align:left;font-size:12px;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line)}
+.rtbl select{height:28px;border:1px solid var(--line2);border-radius:6px;background:#fff}
+.slotpill{display:inline-block;min-width:22px;text-align:center;border-radius:6px;font-weight:700;font-size:12px;padding:1px 6px;border:1px solid var(--line2)}
+.slotpill.s2{background:var(--major-soft);border-color:#F1D48A}
+.slotpill.s3{background:#FBD98A;border-color:#E8B94A}
+.scroll{max-height:440px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.role{font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px;background:#EEF0F2}
+.role.owner{background:var(--accent-soft);color:var(--accent-text)}
+.gate{max-width:460px;margin:60px auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:28px;text-align:center}
+.gate h2{margin:6px 0}
+.who{font-size:12px;color:var(--hdr-muted)}
+.mchip .n{margin-left:auto;color:var(--muted);font-size:11px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1F2328;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;display:none;z-index:60;max-width:calc(100% - 32px)}
+@media (max-width:900px){ .kpis{grid-template-columns:1fr 1fr} .pgrid{grid-template-columns:1fr} }
+@media (max-width:520px){ .wrap{padding:14px 16px 40px} .f2{grid-template-columns:1fr} .hide-sm{display:none} }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="admin.html"><img src="assets/ve-logo.png" alt="Value Engineering logo"><h1>VE Leads Admin</h1></a>
+  <span class="staff">VE staff only</span>
+  <span class="spacer"></span>
+  <span class="who" id="who"></span>
+  <a class="hlink" href="research.html">Research</a>
+  <a class="hlink" href="contacts.html">Contact details</a>
+  <a class="hlink" href="plans.html">Customer plans page</a>
+  <a class="hlink" href="index.html">Lead finder</a>
+</header>
+<div class="proto" id="proto"><b>Saved in the database.</b> Companies, pricing and the team list are shared by all VE staff. Companies named “… - test” are samples for testing. The Project types tab still saves through Pavan's Mac.</div>
+
+<div class="gate" id="gate" hidden><div style="font-size:34px">🔒</div><h2>Admins only</h2><p class="muted" id="gateMsg"></p><a class="btn pri" href="index.html" style="display:inline-flex;align-items:center;text-decoration:none">Go to the lead finder to log in</a></div>
+<div class="wrap" id="app">
+  <div class="tabs" role="tablist"><button class="on" data-tab="companies">Companies</button><button data-tab="pricing">Pricing &amp; plans</button><button data-tab="access">Team &amp; access</button><button data-tab="types">Project types <span class="pill trial" id="typesBadge" hidden></span></button></div>
+
+  <section id="tab-companies">
+    <div class="kpis" id="kpis"></div>
+    <div class="bar">
+      <input class="inp" id="q" type="search" placeholder="Search company, domain or user…" style="flex:1;min-width:200px" aria-label="Search companies">
+      <select class="inp" id="fStatus" aria-label="Status"><option value="">All statuses</option><option value="active">Active</option><option value="trial">Trial</option><option value="past_due">Payment due</option><option value="cancelled">Cancelled</option></select>
+      <select class="inp" id="fPlan" aria-label="Plan"><option value="">All plans</option></select>
+      <button class="btn pri" id="addCo">+ Add company</button>
+    </div>
+    <div class="card wrap2"><table class="tbl">
+      <thead><tr><th>Company</th><th class="hide-sm">Email domains</th><th>Plan</th><th>States</th><th>Users</th><th>Status</th><th class="hide-sm">Renews</th><th class="hide-sm">Monthly value</th></tr></thead>
+      <tbody id="rows"></tbody></table></div>
+  </section>
+
+  <section id="tab-pricing" hidden>
+    <div class="pgrid">
+      <div class="card pcard">
+        <h3>Plans</h3><p class="muted small" style="margin:0 0 10px">Leave “State slots” empty for all states. Prices are per month. These feed the customer plans page.</p>
+        <div class="wrap2"><table class="ptbl" style="width:100%;border-collapse:collapse"><thead><tr><th>Name</th><th>State slots</th><th>Price / month ($)</th><th>Users included</th><th></th></tr></thead><tbody id="planRows"></tbody></table></div>
+        <div class="f2" style="margin-top:14px">
+          <div class="fld"><label for="pSeat">Extra user, per month ($)</label><input class="inp" id="pSeat" type="number" min="0"></div>
+          <div class="fld"><label for="pFree">Yearly billing: months free</label><input class="inp" id="pFree" type="number" min="0" max="6"></div>
+        </div>
+        <div class="warnbox">Price changes apply to new customers right away. Existing customers keep their price until their renewal (decided 2026-12-10).</div>
+      </div>
+      <div class="card pcard">
+        <h3>Slot rules</h3><p class="muted small" style="margin:0 0 10px">How many slots a state uses, from its projects in the last 3 months. <span id="volNote"></span></p>
+        <table class="rtbl" style="width:100%;border-collapse:collapse;margin-bottom:12px"><thead><tr><th>Projects in 3 months, up to</th><th>Slots</th></tr></thead><tbody id="ruleRows"></tbody></table>
+        <p class="muted small" style="margin:0 0 6px"><span id="ruleSummary"></span> Override a state to fix its slots by hand: pick a value from the tiers above, or “Custom number…” with a reason.</p>
+        <div class="scroll"><table class="rtbl" style="width:100%;border-collapse:collapse"><thead><tr><th>State</th><th>Projects, 3 months</th><th>By rule</th><th>Override</th></tr></thead><tbody id="stateRows"></tbody></table></div>
+        <div class="warnbox">When volumes change, slot counts can change. Customers keep the slot count they bought at until renewal (see PRICING_NOTES.md).</div>
+      </div>
+    </div>
+    <div class="bar" style="margin-top:14px"><button class="btn pri" id="savePricing">Save pricing</button><button class="btn" id="resetPricing">Undo unsaved changes</button></div>
+    <div class="card pcard" style="margin-top:6px">
+      <h3>Price history</h3><p class="muted small" style="margin:0 0 10px">Every price list we have used. Customers stay on the version they bought until their renewal, then move to the current one. Saving a change to prices, slots or users creates a new version.</p>
+      <div class="wrap2"><table class="vtbl" style="width:100%;border-collapse:collapse"><thead><tr><th>Version</th><th>In use</th><th>Prices (per month)</th><th>Customers still on it</th></tr></thead><tbody id="verRows"></tbody></table></div>
+    </div>
+  </section>
+
+  <section id="tab-access" hidden>
+    <div class="card pcard" style="max-width:720px">
+      <h3>Who can open this admin page</h3>
+      <p class="muted small" style="margin:0 0 12px">Owners see everything, including this page, and are the only ones who can add or remove admins. Admins can manage companies and pricing.</p>
+      <table class="tbl"><thead><tr><th>Email</th><th>Role</th><th>Added</th><th></th></tr></thead><tbody id="staffRows"></tbody></table>
+      <div class="chips" style="margin-top:12px" id="addStaffBox"><input class="inp" id="staffEmail" type="email" placeholder="email address" style="flex:1;min-width:220px"><button class="btn pri" id="addStaff">Add admin</button></div>
+      <p class="muted small" id="ownerOnly" style="margin-top:8px"></p>
+    </div>
+    <div class="card pcard" style="max-width:720px;margin-top:16px">
+      <h3>Contact editors</h3>
+      <p class="muted small" style="margin:0 0 12px">People who fill in contact emails for project sites. They only see the <a href="contacts.html">contact page</a>: search sites and update the email. They can't see customers, pricing or this admin page. Owners and admins can add or remove them, and also use the contact page themselves.</p>
+      <table class="tbl"><thead><tr><th>Email</th><th>Role</th><th>Added</th><th></th></tr></thead><tbody id="editorRows"></tbody></table>
+      <div class="chips" style="margin-top:12px"><input class="inp" id="editorEmail" type="email" placeholder="email address" style="flex:1;min-width:220px"><button class="btn pri" id="addEditor">Add contact editor</button></div>
+    </div>
+    <div class="card pcard" style="max-width:720px;margin-top:16px">
+      <h3>Researchers</h3>
+      <p class="muted small" style="margin:0 0 12px">People who look up projects and correct or fill in their details on the <a href="research.html">Research page</a> (end date, company to show, address, notes). They also get the contact page. They can't see customers, pricing or this admin page. Owners and admins can add or remove them, and use the Research page themselves.</p>
+      <table class="tbl"><thead><tr><th>Email</th><th>Role</th><th>Added</th><th></th></tr></thead><tbody id="researcherRows"></tbody></table>
+      <div class="chips" style="margin-top:12px"><input class="inp" id="researcherEmail" type="email" placeholder="email address" style="flex:1;min-width:220px"><button class="btn pri" id="addResearcher">Add researcher</button></div>
+    </div>
+  </section>
+  <section id="tab-types" hidden>
+    <div class="card pcard" style="margin-bottom:12px">
+      <div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap">
+        <div style="flex:1;min-width:280px">
+          <h3>Project types</h3>
+          <p class="muted small" style="margin:0">Every type code in the data from the last <span id="tyWin">90</span> days. Codes not in a group are <b>Other</b>: staff see them, customers don't.
+          Pick a group for each code, or mark it <b>Other (decided)</b> so it stops showing as a question. Changes apply at the next weekly build (or <span class="tycode">python3 -m loader build</span>).
+          <span id="tyUpdated"></span></p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center"><span class="muted small" id="tyDirty"></span><button class="btn" id="tyDiscard" hidden>Discard changes</button><button class="btn pri" id="tySave" disabled>Save choices</button></div>
+      </div>
+    </div>
+    <details class="card tysec" id="tySec1">
+      <summary>1. Project types and their category <span class="muted small" id="tySum1"></span></summary>
+      <div class="tybody">
+        <p class="muted small" style="margin:0 0 10px">Customers see only the category. Move a type to another category here (or to a new one); staff still see the type.</p>
+        <div class="wrap2"><table class="tbl ty"><thead><tr><th>Project type</th><th>Category</th><th>Source codes</th><th>Filings, last 90 days</th></tr></thead><tbody id="tyKindRows"></tbody></table></div>
+      </div>
+    </details>
+    <details class="card tysec" id="tySec2">
+      <summary>2. Source type codes and their project type <span class="muted small" id="tySum2"></span></summary>
+      <div class="tybody">
+        <div class="bar">
+          <select class="inp" id="tyShow" aria-label="Show"><option value="open">Not decided yet</option><option value="other">All Other</option><option value="all">All codes</option></select>
+          <input class="inp" id="tyQ" type="search" placeholder="Search code or example…" style="flex:1;min-width:200px" aria-label="Search type codes">
+          <button class="btn" id="tyNew">+ New type</button>
+          <button class="btn" id="tyRaw" title="Every filing from the last 90 days for the codes listed below, with every column of the original file, as a CSV that opens in Excel">⬇ Download raw data</button>
+        </div>
+        <div class="card pcard" id="tyNewBox" hidden style="margin-bottom:12px">
+          <h3>New project type</h3>
+          <p class="muted small" style="margin:0 0 10px">Add a type that isn't in the list yet, then pick it for any code below and save. Customers only ever see the category.</p>
+          <div class="bar" style="margin:0">
+            <input class="inp" id="tyNewLabel" placeholder="Type name, e.g. Utility pole" maxlength="60" style="min-width:220px">
+            <select class="inp" id="tyNewGroup" aria-label="Category"></select>
+            <input class="inp" id="tyNewGroupName" placeholder="New category name" maxlength="60" hidden>
+            <button class="btn pri" id="tyNewAdd">Add type</button><button class="btn" id="tyNewCancel">Cancel</button>
+            <span class="small" id="tyNewMsg" style="color:var(--accent-text)"></span>
+          </div>
+        </div>
+        <div class="card wrap2"><table class="tbl ty">
+          <thead><tr><th>Type code</th><th>Filings, last 90 days</th><th>Examples (newest)</th><th>Group</th></tr></thead>
+          <tbody id="tyRows"></tbody></table></div>
+        <p class="muted small" id="tyNote" style="margin-top:8px"></p>
+      </div>
+    </details>
+  </section>
+</div>
+
+<!-- company editor -->
+<div class="shade" id="shade"></div>
+<aside class="drawer" id="drawer" aria-label="Edit company">
+  <div class="dh"><h3 id="dTitle">Company</h3><button class="x" id="dClose" aria-label="Close">×</button></div>
+  <div class="db" id="dBody"></div>
+  <div class="df"><button class="btn pri" id="dSave">Save</button><button class="btn" id="dCancel">Cancel</button><span class="spacer"></span><button class="btn" id="dPreview" title="Open the lead finder as this company's users see it">Preview as this company</button><button class="btn danger" id="dDelete">Delete company</button></div>
+</aside>
+<div class="modal" id="vModal"><div class="mbox" role="dialog" aria-label="Price version">
+  <div class="dh"><h3 id="vTitle">Price version</h3><button class="x" id="vClose" aria-label="Close">×</button></div>
+  <div class="db" id="vBody"></div></div></div>
+<div id="toast"></div>
+
+<script>
+// Wait for the shared data (pricing, companies, team) from the database first: pricing.js
+(async () => { await VE_DATA.ready();
+window.toast = toast;   // so failed saves can show a message
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(t){ const el = $("toast"); el.textContent = t; el.style.display = "block"; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = "none", 3000); }
+const FREE_MAIL = ["gmail.com","googlemail.com","yahoo.com","outlook.com","hotmail.com","live.com","icloud.com","me.com","aol.com","proton.me","protonmail.com","gmx.com","msn.com"];
+const STATUS = {active:"Active", trial:"Trial", past_due:"Payment due", cancelled:"Cancelled"};
+// What each status means for the customer's users (shown when editing a company)
+const STATUS_HINT = {
+  active: "✅ Full access. Renews automatically on the date shown.",
+  trial: "🧪 Full access until the trial ends. Users see a blue “days left” banner. If no card is added, access stops on that date.",
+  past_due: `💳 A payment failed. Users see a red banner and a popup each visit. Access continues for ${GRACE_DAYS} days after the failed payment (Stripe retries the card meanwhile), then pauses until they pay. Nothing is deleted.`,
+  cancelled: "🛑 Won't renew. Users keep access until the end date, with an amber “plan ends” banner. After that they see “Your subscription has ended”. saved searches and notes are kept for 90 days.",
+};
+let P = loadPricing();
+if (VE_CACHE.error) { const el = $("proto"); if (el) { el.innerHTML = `<b>Couldn't reach the database</b> (${esc(VE_CACHE.error.message || VE_CACHE.error)}). Nothing on this page can be saved right now. Reload to try again.`; el.style.background = "#FDECEA"; } }
+// ---------- access check (prototype: uses the placeholder login; production: checked on the server) ----------
+const ME = signedInUser(), MY_ROLE = adminRole(ME?.email);
+if (!MY_ROLE) {
+  $("app").hidden = true; $("gate").hidden = false;
+  $("gateMsg").textContent = ME ? `${ME.email} is not on the admin list. Ask an owner to add you.` : "Log in with an admin email to open this page.";
+}
+$("who").textContent = ME ? `${ME.email} · ${MY_ROLE === "owner" ? "Owner" : MY_ROLE === "admin" ? "Admin" : "No access"}` : "";
+
+// ---------- companies (shared sample data in pricing.js) ----------
+let COS = loadCompanies();
+const saveCos = () => saveCompanies(COS);
+const planOf = c => versionOf(c, P).plans.find(p => p.id === c.plan) || P.plans.find(p => p.id === c.plan) || P.plans[0];
+const allVersions = () => [...loadHistory(), {...P, until: null, note: "Current prices"}].sort((a, b) => b.version - a.version);
+const seatLimit = c => planOf(c).seats + (c.extraSeats || 0);
+const vPlanOf = c => { const v = versionOf(c, P); return {v, plan: v.plans.find(p => p.id === c.plan) || planOf(c)}; };
+const monthlyValue = c => { if (c.status === "cancelled" || c.status === "trial") return 0; const {v, plan} = vPlanOf(c); return priceOf(plan, c.extraSeats || 0, c.billing, v).effectiveMonthly; };
+const fmtD = d => { if (!d) return ""; const [y, m, dd] = d.split("-"); return `${m}/${dd}/${y}`; };
+
+// ---------- tabs ----------
+document.querySelector(".tabs").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
+  ["companies","pricing","access","types"].forEach(t => $("tab-" + t).hidden = b.dataset.tab !== t);
+  if (b.dataset.tab === "pricing") drawPricing(); else if (b.dataset.tab === "access") drawAccess(); else if (b.dataset.tab === "types") drawTypes(); else drawCompanies();
+});
+
+// ---------- companies ----------
+function drawCompanies(){
+  $("fPlan").innerHTML = `<option value="">All plans</option>` + P.plans.map(p => `<option value="${p.id}" ${$("fPlan").value === p.id ? "selected" : ""}>${esc(p.name)}</option>`).join("");
+  const live = COS.filter(c => c.status !== "cancelled");
+  const mrr = COS.reduce((s, c) => s + monthlyValue(c), 0);
+  const seats = live.reduce((s, c) => s + c.users.length, 0), seatCap = live.reduce((s, c) => s + seatLimit(c), 0);
+  const stSold = new Set(live.flatMap(c => planOf(c).slots == null ? ALL_STATE_CODES : c.states));
+  $("kpis").innerHTML = [["Paying companies", COS.filter(c => c.status === "active" || c.status === "past_due").length],
+    ["Monthly recurring revenue", money(Math.round(mrr))], ["Users / seats", `${seats} / ${seatCap}`], ["States with a customer", stSold.size]]
+    .map(([l, v]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div></div>`).join("");
+  const q = $("q").value.trim().toLowerCase(), fs = $("fStatus").value, fp = $("fPlan").value;
+  const list = COS.filter(c => (!fs || c.status === fs) && (!fp || c.plan === fp) &&
+    (!q || [c.name, ...c.domains, ...c.users.flatMap(u => [u.name, u.email])].join(" ").toLowerCase().includes(q)));
+  $("rows").innerHTML = list.map(c => { const p = planOf(c), all = p.slots == null;
+    return `<tr data-id="${c.id}" class="${editing && editing.id === c.id ? "sel" : ""}">
+      <td><b>${esc(c.name)}</b>${c.notes ? `<div class="muted small">${esc(c.notes)}</div>` : ""}</td>
+      <td class="hide-sm small">${c.domains.map(esc).join("<br>")}</td>
+      <td>${esc(p.name)}<div class="muted small">${c.billing === "annual" ? "Yearly" : "Monthly"}</div></td>
+      <td>${all ? "All states" : `<div class="sts">${c.states.slice().sort().map(st => `<span class="${slotCost(st, P) > 2 ? "m s3" : slotCost(st, P) > 1 ? "m" : ""}">${st}</span>`).join("")}</div><div class="muted small">${slotsUsed(c.states, P)} / ${p.slots} slots</div>`}</td>
+      <td>${c.users.length} / ${seatLimit(c)}</td>
+      <td><span class="pill ${c.status}">${STATUS[c.status]}</span></td>
+      <td class="hide-sm">${fmtD(c.renews)}</td>
+      <td class="hide-sm">${monthlyValue(c) ? money(Math.round(monthlyValue(c))) : `<span class="muted">—</span>`}</td></tr>`; }).join("")
+    || `<tr><td colspan="8" class="muted" style="text-align:center;padding:24px">${COS.length ? "No companies match." : "No companies yet."}</td></tr>`;
+  if (window.VE_CONFIG?.env === "qa" && !COS.some(c => / - test$/.test(c.name))) $("rows").insertAdjacentHTML("beforeend",
+    `<tr style="cursor:default"><td colspan="8" class="muted" style="text-align:center;padding:18px"><button class="btn" id="addTestCos">Add sample test companies</button><div class="small" style="margin-top:8px">Five fictional companies named “… - test”, with .test email domains, so you can try every status.</div></td></tr>`);
+  if ($("addTestCos")) $("addTestCos").onclick = async () => {
+    $("addTestCos").disabled = true; COS.push(...testCompanies(P));
+    if (await saveCos()) toast("Added 5 test companies."); drawCompanies(); };
+}
+["q","fStatus","fPlan"].forEach(id => $(id).addEventListener("input", drawCompanies));
+$("rows").addEventListener("click", e => { const tr = e.target.closest("tr[data-id]"); if (tr) openEditor(COS.find(c => c.id === tr.dataset.id)); });
+$("addCo").onclick = () => openEditor(null);
+
+// ---------- editor ----------
+let editing = null, draft = null;
+function openEditor(c){
+  editing = c;
+  draft = c ? JSON.parse(JSON.stringify(c)) : {id: crypto.randomUUID(), name:"", domains:[], plan:P.plans[0].id, billing:"monthly", states:[], extraSeats:0, status:"trial",
+    renews: addDays(TODAY, 14), users:[], notes:"", log:[], invoices:[], slotSnap:{}};
+  $("dTitle").textContent = c ? c.name : "Add company";
+  $("dDelete").style.display = c ? "" : "none"; $("dPreview").style.display = c ? "" : "none";
+  drawEditor();
+  $("drawer").classList.add("open"); $("shade").classList.add("open");
+  drawCompanies();
+}
+function closeEditor(){ editing = null; draft = null; $("drawer").classList.remove("open"); $("shade").classList.remove("open"); drawCompanies(); }
+$("dClose").onclick = $("dCancel").onclick = closeEditor;
+$("shade").onclick = closeEditor;
+document.addEventListener("keydown", e => { if (e.key === "Escape" && draft) closeEditor(); });
+
+function drawEditor(){
+  const d = draft, p = planOf(d), all = p.slots == null, used = slotsUsed(d.states, P), over = !all && used > p.slots;
+  const freeDom = d.domains.filter(x => FREE_MAIL.includes(x));
+  const offDomain = d.users.filter(u => !d.domains.includes((u.email.split("@")[1] || "").toLowerCase()));
+  const pr = priceOf(p, d.extraSeats, d.billing, P);
+  $("dBody").innerHTML = `
+    <div class="sec"><div class="f2">
+      <div class="fld" style="grid-column:1/-1"><label for="eName">Company name</label><input class="inp" id="eName" value="${esc(d.name)}" placeholder="e.g. Contoso Builders"></div>
+      <div class="fld"><label for="eStatus">Status</label><select class="inp" id="eStatus">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${k === d.status ? "selected" : ""}>${v}</option>`).join("")}</select></div>
+      <div class="fld"><label for="eRenews">${d.status === "trial" ? "Trial ends" : d.status === "cancelled" ? "Access ends" : "Renews"}</label><input class="inp" id="eRenews" type="date" value="${esc(d.renews)}"></div>
+    </div><div class="stHint">${STATUS_HINT[d.status]}</div></div>
+
+    <div class="sec"><h4>Email domains</h4><p class="hint">Users who sign up with these domains are matched to this company. A company can have several.</p>
+      <div class="chips">${d.domains.map((x, i) => `<span class="dchip">${esc(x)}<button data-rmdom="${i}" aria-label="Remove ${esc(x)}">×</button></span>`).join("")}
+        <input class="inp" id="eDom" placeholder="add domain, e.g. contoso.com" style="width:200px;height:30px"><button class="btn" id="eDomAdd" style="height:30px">Add</button></div>
+      ${freeDom.length ? `<div class="warnbox">${freeDom.map(esc).join(", ")} is a personal email provider. Anyone with that address would be matched to this company. Remove it and invite those users one by one.</div>` : ""}
+    </div>
+
+    <div class="sec"><h4>Plan and price</h4><div class="f2">
+      <div class="fld" style="grid-column:1/-1"><label for="ePriceV">Price version</label><select class="inp" id="ePriceV">${allVersions().map(v => { const pl = v.plans.find(x => x.id === d.plan);
+        return `<option value="${v.version}" ${v.version === (d.priceVersion || P.version) ? "selected" : ""}>v${v.version}${v.version === P.version ? " (current)" : ""}: ${esc(v.note || "")}${pl ? ` · ${esc(pl.name)} ${money(pl.monthly)}/mo` : ""}</option>`; }).join("")}</select></div>
+      <div class="fld"><label for="ePlan">Plan</label><select class="inp" id="ePlan">${versionOf(d, P).plans.map(x => `<option value="${x.id}" ${x.id === d.plan ? "selected" : ""}>${esc(x.name)} (${x.slots == null ? "all states" : x.slots + " slots"}, ${money(x.monthly)}/mo)</option>`).join("")}${versionOf(d, P).plans.some(x => x.id === d.plan) ? "" : `<option selected value="${esc(d.plan)}">Plan not in this version</option>`}</select></div>
+      <div class="fld"><label for="eBilling">Billing</label><select class="inp" id="eBilling"><option value="monthly" ${d.billing === "monthly" ? "selected" : ""}>Monthly</option><option value="annual" ${d.billing === "annual" ? "selected" : ""}>Yearly</option></select></div>
+    </div><p class="hint" style="margin-top:8px">${money(pr.due)} per ${pr.period} (${money(Math.round(pr.effectiveMonthly))}/month). ${versionOf(d, P) === P ? "On the current prices." : `On older prices; moves to the current version at renewal on <b>${fmtD(d.renews)}</b> unless you keep it here.`} In production, plan changes go through Stripe.</p>
+    ${!versionOf(d, P).plans.some(x => x.id === d.plan) ? `<div class="warnbox">This plan doesn't exist in the chosen price version. Pick one of its plans.</div>` : ""}</div>
+
+    <div class="sec"><h4>States</h4>
+      ${all ? `<p class="hint">The ${esc(p.name)} plan includes every state.</p>` : `
+      <div class="meter ${over ? "over" : ""}"><div class="mbar"><i style="width:${Math.min(100, used / p.slots * 100)}%"></i></div>${used} of ${p.slots} slots used · ${esc(ruleText(P))}</div>
+      <div class="legend2"><span><i style="background:var(--accent);border-color:var(--accent)"></i>Selected</span><span><i></i>1 slot</span><span><i style="background:var(--major-soft)"></i>2 slots</span><span><i style="background:#FBD98A"></i>3 slots</span></div>
+      <div class="sgrid">${ALL_STATE_CODES.map(st => `<button class="sbtn ${slotCost(st, P) > 2 ? "m s3" : slotCost(st, P) > 1 ? "m" : ""} ${d.states.includes(st) ? "on" : ""}" data-st="${st}" data-tip="${esc(STATE_NAMES[st])} · ~${VOL.q[st] || 0} projects in 3 months" aria-label="${esc(STATE_NAMES[st])}">${st}<small>${slotCost(st, P)} slot${slotCost(st, P) > 1 ? "s" : ""}</small></button>`).join("")}</div>
+      ${over ? `<div class="warnbox" style="background:var(--accent-soft);color:var(--accent-text)">Over the plan by ${used - p.slots} slot${used - p.slots > 1 ? "s" : ""}. Staff can allow this as an exception, but the customer will see it as a custom deal.</div>` : ""}`}
+    </div>
+
+    <div class="sec"><h4>Users (${d.users.length} of ${seatLimit(d)} seats)</h4>
+      <div class="f2" style="margin-bottom:8px"><div class="fld"><label>Included with plan</label><div style="padding-top:6px">${p.seats}</div></div>
+        <div class="fld"><label for="eExtra">Extra seats (${money(P.extraSeat)}/month each)</label><input class="inp" id="eExtra" type="number" min="0" max="200" value="${d.extraSeats}"></div></div>
+      ${d.users.length > seatLimit(d) ? `<div class="warnbox">More users than seats. Add extra seats or remove users.</div>` : ""}
+      <table class="tbl users" style="margin-top:6px"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th class="hide-sm">Last active</th><th></th></tr></thead><tbody>
+      ${d.users.map((u, i) => `<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td><select data-role="${i}"><option value="admin" ${u.role === "admin" ? "selected" : ""}>Company admin</option><option value="member" ${u.role === "member" ? "selected" : ""}>Member</option></select></td><td class="hide-sm muted">${fmtD(u.last) || "Invited"}</td><td><button class="lnk" data-rmuser="${i}">Remove</button></td></tr>`).join("")
+        || `<tr><td colspan="5" class="muted">No users yet.</td></tr>`}
+      </tbody></table>
+      ${offDomain.length ? `<div class="warnbox">${offDomain.map(u => esc(u.email)).join(", ")} ${offDomain.length > 1 ? "are" : "is"} not on one of this company's domains.</div>` : ""}
+      <div class="chips" style="margin-top:10px"><input class="inp" id="uName" placeholder="Name" style="width:140px;height:30px"><input class="inp" id="uEmail" type="email" placeholder="email@company.com" style="flex:1;min-width:170px;height:30px"><button class="btn" id="uAdd" style="height:30px">Invite user</button></div>
+      <p class="hint" style="margin-top:6px">Company admins can manage their own users; only VE staff change plans and states (OPEN_QUESTIONS #26).</p>
+    </div>
+
+    <div class="sec"><h4>History</h4><p class="hint">Billing and every change, newest first.</p>${historyHTML(d)}</div>
+    <div class="sec"><h4>Internal notes</h4><textarea class="inp" id="eNotes" placeholder="Only VE staff see this.">${esc(d.notes)}</textarea></div>`;
+
+  const B = $("dBody");
+  const keep = () => { d.name = $("eName").value; d.status = $("eStatus").value; d.renews = $("eRenews").value; d.notes = $("eNotes").value;
+    d.billing = $("eBilling").value; d.extraSeats = Math.max(0, +$("eExtra").value || 0); };
+  ["eStatus","eRenews","eBilling","eExtra"].forEach(id => $(id).onchange = () => { keep(); drawEditor(); });
+  ["eName","eNotes"].forEach(id => $(id).oninput = keep);
+  $("ePlan").onchange = () => { keep(); d.plan = $("ePlan").value; drawEditor(); };
+  $("ePriceV").onchange = () => { keep(); d.priceVersion = +$("ePriceV").value; const v = versionOf(d, P);
+    if (!v.plans.some(x => x.id === d.plan)) d.plan = v.plans[0].id; drawEditor(); };
+  const addDom = () => { keep(); let v = $("eDom").value.trim().toLowerCase().replace(/^.*@/, "").replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+    if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(v)) { toast("Enter a domain like contoso.com"); return; }
+    const other = COS.find(c => c.id !== d.id && c.domains.includes(v));
+    if (other) { toast(`${v} already belongs to ${other.name}.`); return; }
+    if (!d.domains.includes(v)) d.domains.push(v); drawEditor(); };
+  $("eDomAdd").onclick = addDom; $("eDom").onkeydown = e => { if (e.key === "Enter") addDom(); };
+  B.querySelectorAll("[data-rmdom]").forEach(b => b.onclick = () => { keep(); d.domains.splice(+b.dataset.rmdom, 1); drawEditor(); });
+  B.querySelectorAll(".sbtn").forEach(b => b.onclick = () => { keep(); const st = b.dataset.st;
+    d.states = d.states.includes(st) ? d.states.filter(x => x !== st) : [...d.states, st]; drawEditor(); });
+  B.querySelectorAll("[data-role]").forEach(s => s.onchange = () => { d.users[+s.dataset.role].role = s.value; });
+  B.querySelectorAll("[data-rmuser]").forEach(b => b.onclick = () => { keep(); d.users.splice(+b.dataset.rmuser, 1); drawEditor(); });
+  $("uAdd").onclick = () => { keep(); const email = $("uEmail").value.trim().toLowerCase(), name = $("uName").value.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast("Enter a valid email address."); return; }
+    if (d.users.some(u => u.email === email)) { toast("That user is already on this company."); return; }
+    d.users.push({name: name || email.split("@")[0], email, role: d.users.length ? "member" : "admin", last: ""});
+    drawEditor(); toast(`Invite would be emailed to ${email} (production build).`); };
+}
+function historyHTML(d){
+  const items = [...(d.invoices || []).map(x => ({d: x.d, cls: x.status === "failed" ? "fail" : "bill", html: `${x.status === "failed" ? "❌ Payment failed" : "💵 Paid"}: ${esc(x.text)} · <span class="amt">${money(x.amount)}</span>`})),
+                 ...(d.log || []).map(x => ({d: x.d, cls: "", html: `${esc(x.text)} <span class="when">· by ${esc(x.by)}</span>`}))]
+    .sort((a, b) => b.d.localeCompare(a.d));
+  return items.length ? `<ul class="tl">${items.map(x => `<li class="${x.cls}"><div class="when">${fmtD(x.d)}</div>${x.html}</li>`).join("")}</ul>` : `<p class="muted small">Nothing yet.</p>`;
+}
+// Describe what changed between the saved company and the edited one, for the change log
+function diffLog(a, b){
+  const out = [], name = id => P.plans.find(p => p.id === id)?.name || id;
+  if (!a) return ["Company created"];
+  if (a.name !== b.name) out.push(`Name “${a.name}” → “${b.name}”`);
+  if (a.status !== b.status) out.push(`Status ${STATUS[a.status]} → ${STATUS[b.status]}`);
+  if (a.plan !== b.plan) out.push(`Plan ${name(a.plan)} → ${name(b.plan)}`);
+  if ((a.priceVersion || P.version) !== (b.priceVersion || P.version)) out.push(`Price version v${a.priceVersion || P.version} → v${b.priceVersion || P.version}`);
+  if (a.billing !== b.billing) out.push(`Billing ${a.billing} → ${b.billing}`);
+  if (a.renews !== b.renews) out.push(`Renewal date ${fmtD(a.renews)} → ${fmtD(b.renews)}`);
+  if ((a.extraSeats || 0) !== (b.extraSeats || 0)) out.push(`Extra seats ${a.extraSeats || 0} → ${b.extraSeats || 0}`);
+  const add = b.states.filter(x => !a.states.includes(x)), rm = a.states.filter(x => !b.states.includes(x));
+  if (add.length) out.push(`Added state${add.length > 1 ? "s" : ""} ${add.join(", ")}`);
+  if (rm.length) out.push(`Removed state${rm.length > 1 ? "s" : ""} ${rm.join(", ")}`);
+  const dAdd = b.domains.filter(x => !a.domains.includes(x)), dRm = a.domains.filter(x => !b.domains.includes(x));
+  if (dAdd.length) out.push(`Added domain ${dAdd.join(", ")}`); if (dRm.length) out.push(`Removed domain ${dRm.join(", ")}`);
+  const ue = u => u.email, uA = b.users.filter(u => !a.users.some(x => x.email === u.email)), uR = a.users.filter(u => !b.users.some(x => x.email === u.email));
+  if (uA.length) out.push(`Invited ${uA.map(ue).join(", ")}`); if (uR.length) out.push(`Removed user ${uR.map(ue).join(", ")}`);
+  b.users.forEach(u => { const o = a.users.find(x => x.email === u.email); if (o && o.role !== u.role) out.push(`${u.email}: ${o.role} → ${u.role}`); });
+  if ((a.notes || "") !== (b.notes || "")) out.push("Edited internal notes");
+  return out;
+}
+$("dSave").onclick = () => {
+  const d = draft;
+  if (!d.name.trim()) { toast("Give the company a name."); return; }
+  if (planOf(d).slots == null) d.states = [];
+  // new states are priced at today's slot counts; existing ones keep theirs until renewal
+  d.slotSnap = Object.fromEntries(d.states.map(st => [st, (d.slotSnap || {})[st] ?? slotCost(st, P)]));
+  if (!editing) { d.priceVersion = P.version; d.started = TODAY; d.invoices = []; }
+  d.log = [...(d.log || []), ...diffLog(editing, d).map(text => ({d: TODAY, by: ME?.email || "admin", text}))];
+  const i = COS.findIndex(c => c.id === d.id);
+  if (i >= 0) COS[i] = d; else COS.unshift(d);
+  saveCos(); toast(`Saved ${d.name}.`); closeEditor();
+};
+$("dDelete").onclick = () => {
+  if (!editing || !confirm(`Delete ${editing.name}? Its users lose access. This can't be undone.`)) return;
+  COS = COS.filter(c => c.id !== editing.id); saveCos(); toast("Company deleted."); closeEditor();
+};
+
+// ---------- pricing ----------
+function drawPricing(){
+  $("planRows").innerHTML = P.plans.map((p, i) => `<tr>
+    <td><input class="inp" data-i="${i}" data-k="name" value="${esc(p.name)}" aria-label="Plan name"></td>
+    <td><input class="inp" data-i="${i}" data-k="slots" type="number" min="1" value="${p.slots ?? ""}" placeholder="All" aria-label="State slots"></td>
+    <td><input class="inp" data-i="${i}" data-k="monthly" type="number" min="0" value="${p.monthly}" aria-label="Price per month"></td>
+    <td><input class="inp" data-i="${i}" data-k="seats" type="number" min="1" value="${p.seats}" aria-label="Users included"></td>
+    <td>${(() => { const n = COS.filter(c => c.plan === p.id && (c.priceVersion || P.version) === P.version && c.status !== "cancelled").length;
+      return n ? `<span class="inuse" tabindex="0" data-tip="${n} compan${n === 1 ? "y is" : "ies are"} on this plan at current prices, so it can't be removed yet. To remove it, open ${n === 1 ? "that company" : "those companies"} and move ${n === 1 ? "it" : "them"} to another plan or price version first.">In use (${n}) ⓘ</span>` : `<button class="xbtn" data-rmplan="${i}" title="Remove this plan" aria-label="Remove ${esc(p.name)}">×</button>`; })()}</td></tr>`).join("")
+    + `<tr><td colspan="5"><button class="lnk" id="addPlan">+ Add a plan</button> <span class="muted small">Changes apply to new customers after you save (a new version).</span></td></tr>`;
+  $("addPlan").onclick = () => { P.plans.push({id: "plan" + Date.now().toString(36), name: "New plan", slots: 10, monthly: 249, seats: 2, blurb: ""}); drawPricing(); };
+  $("planRows").querySelectorAll("[data-rmplan]").forEach(b => b.onclick = () => {
+    if (P.plans.length <= 1) { toast("Keep at least one plan."); return; }
+    const gone = P.plans.splice(+b.dataset.rmplan, 1)[0]; drawPricing(); toast(`${gone.name} removed. Save to make it a new version; customers on older versions keep it until renewal.`); });
+  $("pSeat").value = P.extraSeat; $("pFree").value = P.annualMonthsFree;
+  drawRules(); drawVersions();
+}
+function drawRules(){
+  $("volNote").textContent = VOL.days < 90 ? `(The sample data covers ${VOL.days} days, so 3-month counts are estimated from it.)` : "";
+  $("ruleRows").innerHTML = P.slotRule.map((t, i) => `<tr>
+    <td>${t.upTo == null ? `<span class="muted">Everything above ${P.slotRule[i-1]?.upTo ?? 0}</span>` : `<input class="inp" style="width:110px;height:30px" type="number" min="1" data-rule="${i}" data-k="upTo" value="${t.upTo}" aria-label="Up to">`}</td>
+    <td><input class="inp" style="width:80px;height:30px" type="number" min="1" max="10" data-rule="${i}" data-k="slots" value="${t.slots}" aria-label="Slots">${P.slotRule.length > 2 && t.upTo != null ? `<button class="xbtn" data-rmrule="${i}" title="Remove this tier" aria-label="Remove tier">×</button>` : ""}</td></tr>`).join("")
+    + `<tr><td colspan="2"><button class="lnk" id="addTier">+ Add a tier</button></td></tr>`;
+  $("addTier").onclick = () => { const r = P.slotRule, last = r[r.length - 1], prev = r[r.length - 2];
+    r.splice(r.length - 1, 0, {upTo: (prev?.upTo ?? 0) + 30, slots: last.slots}); last.slots = last.slots + 1; drawRules(); };
+  $("ruleRows").querySelectorAll("[data-rmrule]").forEach(b => b.onclick = () => { const i = +b.dataset.rmrule;
+    P.slotRule.splice(i, 1); drawRules(); });
+  const dist = {}; ALL_STATE_CODES.forEach(st => { const c = slotCost(st, P); dist[c] = (dist[c] || 0) + 1; });
+  $("ruleSummary").textContent = "Result: " + Object.keys(dist).sort().map(k => `${dist[k]} state${dist[k] > 1 ? "s" : ""} at ${k} slot${k > 1 ? "s" : ""}`).join(", ") + ".";
+  const codes = ALL_STATE_CODES.slice().sort((a, b) => (VOL.q[b] || 0) - (VOL.q[a] || 0));
+  // Override choices come from the slot rules; anything else is a "custom" override that needs a reason
+  const ruleVals = [...new Set(P.slotRule.map(t => t.slots))].sort((a, b) => a - b);
+  $("stateRows").innerHTML = codes.map(st => { const a = autoSlots(st, P), o = overrideOf(st, P), isCustom = o && !ruleVals.includes(o.slots);
+    const cell = editingOv === st
+      ? `<span class="ovc"><input class="inp" id="ovN" type="number" min="1" max="10" value="${o?.slots ?? a}" style="width:58px" aria-label="Slots"><input class="inp" id="ovWhy" placeholder="Reason (required)" value="${esc(o?.reason || "")}" style="width:150px" aria-label="Reason"><button class="btn" id="ovOk" style="height:28px;padding:0 9px">Set</button><button class="xbtn" id="ovX" aria-label="Cancel">×</button></span>`
+      : `<select data-ov="${st}" aria-label="Override for ${esc(STATE_NAMES[st])}"><option value="">Use rule (${a})</option>${ruleVals.map(n => `<option value="${n}" ${o && !isCustom && o.slots === n ? "selected" : ""}>${n} slot${n > 1 ? "s" : ""}</option>`).join("")}${isCustom ? `<option value="${o.slots}" selected>${o.slots} slots (custom)</option>` : ""}<option value="custom">Custom number…</option></select>${isCustom ? `<span class="custom">custom</span>` : ""}${o?.reason ? `<span class="why">${esc(o.reason)}${o.by ? ` · ${esc(o.by)}` : ""}</span>` : ""}`;
+    return `<tr><td>${esc(STATE_NAMES[st])} <span class="muted">(${st})</span></td><td>~${VOL.q[st] || 0}</td><td><span class="slotpill s${Math.min(3, a)}">${a}</span></td><td>${cell}</td></tr>`; }).join("");
+  if (editingOv) {
+    $("ovOk").onclick = () => { const n = Math.max(1, Math.min(10, +$("ovN").value || 1)), why = $("ovWhy").value.trim();
+      if (!why) { toast("Add a reason, so the other admins know why this state is different."); $("ovWhy").focus(); return; }
+      P.overrides[editingOv] = {slots: n, reason: why, by: ME?.email || "admin", d: TODAY}; editingOv = null; drawRules(); };
+    $("ovX").onclick = () => { editingOv = null; drawRules(); };
+    $("ovN").focus();
+  }
+}
+$("ruleRows").addEventListener("change", e => { const t = e.target; if (!t.dataset.rule) return; const r = P.slotRule[+t.dataset.rule];
+  r[t.dataset.k] = Math.max(1, +t.value || 1);
+  for (let i = 1; i < P.slotRule.length; i++) { const prev = P.slotRule[i-1], cur = P.slotRule[i]; if (cur.upTo != null && cur.upTo <= prev.upTo) cur.upTo = prev.upTo + 1; }
+  drawRules(); });
+let editingOv = null;
+$("stateRows").addEventListener("change", e => { const st = e.target.dataset.ov; if (!st) return;
+  if (e.target.value === "custom") { editingOv = st; drawRules(); return; }
+  if (e.target.value) P.overrides[st] = {slots: +e.target.value, by: ME?.email || "admin", d: TODAY}; else delete P.overrides[st]; drawRules(); });
+$("planRows").addEventListener("input", e => { const t = e.target; if (!t.dataset.k) return; const p = P.plans[+t.dataset.i];
+  if (t.dataset.k === "name") p.name = t.value;
+  else if (t.dataset.k === "slots") p.slots = t.value === "" ? null : Math.max(1, +t.value);
+  else p[t.dataset.k] = Math.max(0, +t.value || 0); });
+// Put the version being replaced into the history, with its prices AND its slot rules
+function archiveVersion(v){
+  const h = loadHistory().filter(x => x.version !== v.version);
+  h.push({version: v.version, since: v.since, until: addDays(TODAY, -1), note: `In use until ${fmtD(addDays(TODAY, -1))}`, plans: clone(v.plans),
+    extraSeat: v.extraSeat, annualMonthsFree: v.annualMonthsFree, slotRule: clone(v.slotRule || PRICING_DEFAULT.slotRule), overrides: clone(v.overrides || {}), slotTable: slotTableFor(v)});
+  saveHistory(h);
+  COS.forEach(c => { if (!c.priceVersion) c.priceVersion = v.version; }); saveCos();
+}
+// Earlier saves only versioned price changes. If version 2 was changed in place, split it now.
+function migrateUnversionedSave(){
+  try { if (localStorage.getItem("veVerFix") === "1") return; localStorage.setItem("veVerFix", "1"); } catch(e){ return; }
+  const def = clone(PRICING_DEFAULT);
+  if (P.version === def.version && !loadHistory().some(h => h.version === def.version) && pricingKey(P) !== pricingKey(def)) {
+    archiveVersion(def); P.version = def.version + 1; P.since = TODAY; savePricing(P);
+  }
+}
+function drawVersions(){
+  const all = [...loadHistory(), {...P, until: null, note: "Current prices"}].sort((a, b) => b.version - a.version);
+  const plansTxt = v => v.plans.map(p => `${esc(p.name)} ${money(p.monthly)}${p.slots ? ` (${p.slots} slots)` : ""}`).join("<br>") + `<br><span class="muted">Extra user ${money(v.extraSeat)}</span>`;
+  $("verRows").innerHTML = all.map(v => { const isCur = v.version === P.version;
+    const cos = COS.filter(c => (c.priceVersion || P.version) === v.version && c.status !== "cancelled");
+    return `<tr><td><b>v${v.version}</b> ${isCur ? `<span class="cur">Current</span>` : ""}<div class="muted small">${esc(v.note || "")}</div></td>
+      <td>${fmtD(v.since)} – ${v.until ? fmtD(v.until) : "now"}</td><td>${plansTxt(v)}</td>
+      <td>${cos.length ? `<b>${cos.length}</b> compan${cos.length === 1 ? "y" : "ies"}<br>` + cos.slice(0, 3).map(c => `${esc(c.name)}${isCur ? "" : ` <span class="muted">→ current price on ${fmtD(c.renews)}</span>`}`).join("<br>") + (cos.length > 3 ? `<br><span class="muted">and ${cos.length - 3} more</span>` : "") : `<span class="muted">${isCur ? "None yet" : "None left"}</span>`}
+        <br><button class="more" data-ver="${v.version}">View full breakdown</button>${!isCur && !COS.some(c => c.priceVersion === v.version) ? ` · <button class="more" data-delver="${v.version}">Delete version</button>` : ""}</td></tr>`; }).join("");
+  $("verRows").querySelectorAll("[data-delver]").forEach(b => b.onclick = () => { const n = +b.dataset.delver;
+    if (!confirm(`Delete price version ${n}? No company uses it. It is removed from the history.`)) return;
+    saveHistory(loadHistory().filter(h => h.version !== n)); drawVersions(); toast(`Version ${n} deleted.`); });
+  $("verRows").querySelectorAll("[data-ver]").forEach(b => b.onclick = () => openVersion(+b.dataset.ver));
+}
+function openVersion(n){
+  const v = n === P.version ? P : loadHistory().find(h => h.version === n); if (!v) return;
+  const tbl = slotTableFor(v);
+  const isCur = v === P, cos = COS.filter(c => (c.priceVersion || P.version) === n && c.status !== "cancelled").sort((a, b) => a.renews.localeCompare(b.renews));
+  const row = c => { const plan = v.plans.find(p => p.id === c.plan), nowPlan = P.plans.find(p => p.id === c.plan);
+    const was = plan ? priceOf(plan, c.extraSeats || 0, c.billing, v).effectiveMonthly : 0, now = nowPlan ? priceOf(nowPlan, c.extraSeats || 0, c.billing, P).effectiveMonthly : 0;
+    return `<tr data-q="${esc((c.name + " " + c.domains.join(" ")).toLowerCase())}"><td><b>${esc(c.name)}</b></td><td>${esc(plan?.name || c.plan)}, ${c.billing === "annual" ? "yearly" : "monthly"}</td><td>${(plan?.slots == null) ? "All states" : `<div class="sts">${c.states.slice().sort().map(st => { const b = (c.slotSnap || {})[st] ?? tbl[st]; return `<span class="${b > 2 ? "m s3" : b > 1 ? "m" : ""}" title="${esc(STATE_NAMES[st])}: ${b} slot${b > 1 ? "s" : ""}">${st} ${b}</span>`; }).join("")}</div><span class="muted small">${c.states.reduce((s2, st) => s2 + ((c.slotSnap || {})[st] ?? tbl[st]), 0)} of ${plan.slots} slots</span>`}</td><td>${money(Math.round(was))}/mo</td>${isCur ? "" : `<td>${money(Math.round(now))}/mo <span class="${now > was ? "custom" : "muted"}">${now > was ? "+" : ""}${money(Math.round(now - was))}</span></td>`}<td>${STATUS[c.status]}</td><td>${fmtD(c.renews)}</td></tr>`; };
+  $("vTitle").textContent = `Price version ${v.version}${isCur ? " (current)" : ""}`;
+  $("vBody").innerHTML = `<p class="muted small" style="margin:0 0 10px">${esc(v.note || "")} · in use ${fmtD(v.since)} – ${v.until ? fmtD(v.until) : "now"}</p>
+    <div class="wrap2"><table class="vtbl" style="width:100%;border-collapse:collapse;margin-bottom:14px"><thead><tr><th>Plan</th><th>State slots</th><th>Price / month</th><th>Users included</th></tr></thead><tbody>
+    ${v.plans.map(p => `<tr><td>${esc(p.name)}</td><td>${p.slots ?? "All states"}</td><td>${money(p.monthly)}</td><td>${p.seats}</td></tr>`).join("")}
+    <tr><td colspan="4" class="muted">Extra user ${money(v.extraSeat)}/month · yearly billing: ${v.annualMonthsFree} months free</td></tr></tbody></table></div>
+    <h4 style="margin:0 0 4px">Slots per state in this version</h4><p class="muted small" style="margin:0 0 8px">${esc(ruleText(v.slotRule ? v : PRICING_DEFAULT))}${Object.keys(v.overrides || {}).length ? ` · overrides: ${Object.entries(v.overrides).map(([k, o]) => `${k} ${typeof o === "object" ? o.slots : o}`).join(", ")}` : ""}${isCur ? "" : " · <span class='custom'>changed</span> marks a state with a different count today"}</p>
+    <div class="sgrid" style="margin-bottom:16px">${ALL_STATE_CODES.map(st => { const n = tbl[st], now = slotCost(st, P), ch = !isCur && n !== now;
+      return `<div class="sbtn ${n > 2 ? "m s3" : n > 1 ? "m" : ""}" style="cursor:default" data-tip="${esc(STATE_NAMES[st])}${ch ? ` · ${now} slot${now > 1 ? "s" : ""} today` : ""}">${st}<small>${n} slot${n > 1 ? "s" : ""}${ch ? ` → ${now}` : ""}</small></div>`; }).join("")}</div>
+    <div class="bar"><h4 style="margin:0;flex:1">${cos.length} compan${cos.length === 1 ? "y" : "ies"} on this version</h4>${!isCur && cos.length ? `<button class="btn" id="vMoveAll">Move all to current prices now</button>` : ""}<input class="inp" id="vQ" type="search" placeholder="Search companies…" aria-label="Search companies"></div>
+    <div class="wrap2"><table class="vtbl" style="width:100%;border-collapse:collapse"><thead><tr><th>Company</th><th>Plan</th><th>States (slots bought)</th><th>Pays now</th>${isCur ? "" : "<th>At renewal</th>"}<th>Status</th><th>${isCur ? "Renews" : "Moves on"}</th></tr></thead><tbody id="vRows">${cos.map(row).join("") || `<tr><td colspan="7" class="muted">No companies.</td></tr>`}</tbody></table></div>`;
+  if ($("vMoveAll")) $("vMoveAll").onclick = () => {
+    if (!confirm(`Move ${cos.length} compan${cos.length === 1 ? "y" : "ies"} to version ${P.version} prices now, before their renewal?`)) return;
+    cos.forEach(c => { c.priceVersion = P.version; if (!P.plans.some(x => x.id === c.plan)) c.plan = P.plans[0].id;
+      c.log = [...(c.log || []), {d: TODAY, by: ME?.email || "admin", text: `Price version v${n} → v${P.version} (moved early)`}]; });
+    saveCos(); $("vModal").classList.remove("open"); drawVersions(); toast("Moved. Each company's history records the change."); };
+  $("vQ").oninput = () => { const q = $("vQ").value.trim().toLowerCase(); $("vRows").querySelectorAll("tr[data-q]").forEach(tr => tr.style.display = tr.dataset.q.includes(q) ? "" : "none"); };
+  $("vModal").classList.add("open");
+}
+$("vClose").onclick = () => $("vModal").classList.remove("open");
+$("vModal").onclick = e => { if (e.target.id === "vModal") $("vModal").classList.remove("open"); };
+$("savePricing").onclick = () => {
+  P.extraSeat = Math.max(0, +$("pSeat").value || 0); P.annualMonthsFree = Math.min(6, Math.max(0, +$("pFree").value || 0));
+  // A change to what customers pay makes a new price version; the old one is kept for existing customers
+  const saved = loadPricing();
+  if (pricingKey(saved) !== pricingKey(P)) { archiveVersion(saved); P.version = saved.version + 1; P.since = TODAY;
+    toast(`Saved as version ${P.version}. Existing customers keep their price and slot counts until renewal.`);
+  } else toast("Nothing changed in prices or slots, so no new version.");
+  savePricing(P); drawVersions();
+};
+$("resetPricing").onclick = () => { P = loadPricing(); drawPricing(); toast("Unsaved changes undone."); };
+
+// ---------- preview the lead finder as a customer ----------
+$("dPreview").onclick = () => { if (editing) window.open(`index.html?previewCo=${encodeURIComponent(editing.id)}`, "_blank"); };
+
+// ---------- team & access (database: staff_roles) ----------
+const ROLE_NAME = {owner: "Owner", admin: "Admin", editor: "Contact editor", researcher: "Researcher"};
+function drawAccess(){
+  const owner = MY_ROLE === "owner", team = staffList().filter(s => s.role === "owner" || s.role === "admin")
+    .sort((a, b) => (a.role === "owner" ? 0 : 1) - (b.role === "owner" ? 0 : 1) || a.email.localeCompare(b.email));
+  $("staffRows").innerHTML = team.map(s => `<tr style="cursor:default"><td>${esc(s.email)}</td><td><span class="role ${s.role === "owner" ? "owner" : ""}">${ROLE_NAME[s.role]}</span></td>` +
+    `<td class="muted">${s.by === "setup" ? "Built in" : `${fmtD(s.added)}${s.by ? ` by ${esc(s.by)}` : ""}`}</td>` +
+    `<td>${owner && s.role === "admin" ? `<button class="lnk" data-rmstaff="${esc(s.email)}">Remove</button>` : ""}</td></tr>`).join("");
+  $("addStaffBox").style.display = owner ? "" : "none"; drawEditors(); drawResearchers();
+  $("ownerOnly").textContent = owner ? "Saved in the database. Owners can only be added or removed in Supabase." : "Only owners can add or remove admins.";
+  $("staffRows").querySelectorAll("[data-rmstaff]").forEach(b => b.onclick = async () => {
+    const e = b.dataset.rmstaff; if (await setStaffRole(e, null)) toast(`${e} removed from admins.`); drawAccess(); });
+}
+function drawEditors(){
+  const list = loadEditors();
+  $("editorRows").innerHTML = list.map(s => `<tr style="cursor:default"><td>${esc(s.email)}</td><td><span class="role">Contact editor</span></td><td class="muted">${fmtD(s.added)}${s.by ? ` by ${esc(s.by)}` : ""}</td><td><button class="lnk" data-rmeditor="${esc(s.email)}">Remove</button></td></tr>`).join("")
+    || `<tr style="cursor:default"><td colspan="4" class="muted">No contact editors yet.</td></tr>`;
+  $("editorRows").querySelectorAll("[data-rmeditor]").forEach(b => b.onclick = async () => {
+    const e = b.dataset.rmeditor; if (await setStaffRole(e, null)) toast(`${e} can no longer edit contacts.`); drawEditors(); });
+}
+function drawResearchers(){
+  const list = staffList("researcher");
+  $("researcherRows").innerHTML = list.map(s => `<tr style="cursor:default"><td>${esc(s.email)}</td><td><span class="role">Researcher</span></td><td class="muted">${fmtD(s.added)}${s.by ? ` by ${esc(s.by)}` : ""}</td><td><button class="lnk" data-rmres="${esc(s.email)}">Remove</button></td></tr>`).join("")
+    || `<tr style="cursor:default"><td colspan="4" class="muted">No researchers yet.</td></tr>`;
+  $("researcherRows").querySelectorAll("[data-rmres]").forEach(b => b.onclick = async () => {
+    const e = b.dataset.rmres; if (await setStaffRole(e, null)) toast(`${e} can no longer use the Research page.`); drawResearchers(); });
+}
+$("addResearcher").onclick = async () => {
+  const e = $("researcherEmail").value.trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) { toast("Enter a valid email address."); return; }
+  const r = staffRoleOf(e);
+  if (r === "owner" || r === "admin") { toast(`${e} is an owner or admin and can already use the Research page.`); return; }
+  if (r === "researcher") { toast(`${e} is already a researcher.`); return; }
+  if (r === "editor" && !confirm(`${e} is a contact editor. Make them a researcher instead? Researchers can also edit contacts.`)) return;
+  $("researcherEmail").value = "";
+  if (await setStaffRole(e, "researcher")) toast(`${e} can now use the Research page.`); drawResearchers(); drawEditors();
+};
+$("addEditor").onclick = async () => {
+  const e = $("editorEmail").value.trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) { toast("Enter a valid email address."); return; }
+  if (adminRole(e)) { toast(`${e} is an owner or admin and can already edit contacts.`); return; }
+  if (isContactEditor(e)) { toast(`${e} is already a contact editor.`); return; }
+  $("editorEmail").value = "";
+  if (await setStaffRole(e, "editor")) toast(`${e} can now use the contact page.`); drawEditors();
+};
+$("addStaff").onclick = async () => {
+  if (MY_ROLE !== "owner") return;
+  const e = $("staffEmail").value.trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) { toast("Enter a valid email address."); return; }
+  if (adminRole(e)) { toast(`${e} already has access.`); return; }
+  $("staffEmail").value = "";
+  if (await setStaffRole(e, "admin")) toast(`${e} can now open the admin page.`); drawAccess();   // a contact editor is promoted
+};
+
+(async () => { try { await loadVolumes(); } catch(e) {} if (MY_ROLE) drawCompanies();  })();
+
+// ---------- project types (source type codes -> our groups) ----------
+// Reads the staff-only types_admin.json the loader writes; saves to loader/type_choices.json through
+// the local server (serve.rb). In production this moves to the database with real sign-in.
+let TY = null, TY_PICK = {}, TY_LOG = [], TY_NEWKINDS = {}, TY_SHOWN = [], TY_RAW = null; let TY_EDITCAT = null;
+const tyLabel = c => c.replace(/\$/g, " – ").replace(/_/g, " ").toLowerCase().replace(/^./, x => x.toUpperCase());
+async function loadTypes(){
+  if (TY) return TY;
+  try { TY = await (await fetch("types_admin.json", {cache: "no-store"})).json(); } catch(e) { TY = {codes: [], kinds: {}, missing: true}; }
+  const open = TY.codes.filter(c => !c.decided).length;
+  $("typesBadge").hidden = !open; $("typesBadge").textContent = open;
+  return TY;
+}
+function tyOptions(cur){
+  const groups = {};
+  Object.entries(TY.kinds).forEach(([k, [g, l]]) => (groups[g] ||= []).push([k, l]));
+  return `<option value="" ${cur === "" ? "selected" : ""}>Not decided (Other)</option><option value="OTHER" ${cur === "OTHER" ? "selected" : ""}>Other (decided)</option>` +
+    Object.entries(groups).map(([g, ks]) => `<optgroup label="${esc(g)}">${ks.map(([k, l]) => `<option value="${k}" ${cur === k ? "selected" : ""}>${esc(g)} › ${esc(l)}</option>`).join("")}</optgroup>`).join("");
+}
+const tyCurrent = c => c.code in TY_PICK ? TY_PICK[c.code] : (c.kind !== "OTHER" ? c.kind : (c.decided ? "OTHER" : ""));
+async function drawTypes(){
+  await loadTypes();
+  if (TY.missing) { $("tyRows").innerHTML = `<tr><td colspan="4" class="muted">No type list yet. Run <span class="tycode">python3 -m loader types</span> on the loader computer. (Not on the hosted preview: this list is staff-only.)</td></tr>`; return; }
+  $("tyWin").textContent = TY.window_days; $("tyUpdated").textContent = `Data as of ${fmtD(TY.updated)}.`;
+  const show = $("tyShow").value, q = $("tyQ").value.trim().toLowerCase();
+  const list = TY.codes.filter(c => {
+    const cur = tyCurrent(c);
+    // rows changed in this visit stay visible until saved
+    if (show === "open" && c.decided && !(c.code in TY_PICK)) return false;
+    if (show === "other" && cur !== "" && cur !== "OTHER") return false;
+    if (!q) return true;
+    return (c.code + " " + tyLabel(c.code) + " " + c.examples.map(e => e.name + " " + e.text).join(" ")).toLowerCase().includes(q);
+  });
+  TY_SHOWN = list.map(c => c.code);
+  $("tyRows").innerHTML = list.map(c => `<tr>
+    <td><div>${esc(tyLabel(c.code))}</div><div class="tycode muted">${esc(c.code)}</div>${c.by ? `<div class="muted small">set in ${esc(c.by)}</div>` : ""}<a href="#" class="small" data-raw="${esc(c.code)}">⬇ raw data</a></td>
+    <td>${c.recent.toLocaleString()}<div class="muted small">${c.total.toLocaleString()} this year</div></td>
+    <td class="tyex">${c.examples.map(e => `<div><b>${esc(e.name || "(no name)")}</b> ${esc(e.state)} · ${esc(e.text)}</div>`).join("")}</td>
+    <td><select class="inp" data-ty="${esc(c.code)}" style="max-width:260px">${tyOptions(tyCurrent(c))}</select>${c.code in TY_PICK ? `<div class="small" style="color:var(--accent-text)">changed, not saved</div>` : ""}</td></tr>`).join("")
+    || `<tr><td colspan="4" class="muted">Nothing to decide. 🎉</td></tr>`;
+  drawKinds();
+  const nk = Object.keys(TY.kinds).length, ng = tyGroups().length, open = TY.codes.filter(c => !c.decided && !(c.code in TY_PICK)).length;
+  $("tySum1").textContent = `${nk} types in ${ng} categories`;
+  $("tySum2").textContent = `${TY.codes.length} codes · ${open} not decided`;
+  const n = Object.keys(TY_PICK).length + Object.keys(TY_NEWKINDS).length;
+  $("tyDirty").textContent = n ? `${n} change${n > 1 ? "s" : ""} not saved` : ""; $("tySave").disabled = !n; $("tyDiscard").hidden = !n;
+  const settled = TY.codes.filter(c => c.by === "settings.toml" && c.kind !== "OTHER").length;
+  const added = [...(TY.added_kinds || []), ...Object.keys(TY_NEWKINDS)].map(k => TY.kinds[k] ? `${TY.kinds[k][1]} (${TY.kinds[k][0]})` : k);
+  $("tyNote").textContent = `${settled} codes are grouped in loader/settings.toml (Kyle's list). Choices saved here go to loader/type_choices.json and take priority.` +
+    (added.length ? ` Types added or moved here: ${added.join(", ")}${Object.keys(TY_NEWKINDS).length ? " (new ones are saved with Save choices)" : ""}.` : "");
+}
+// Discard: forget everything not saved and reload the list as it was
+$("tyDiscard").addEventListener("click", () => {
+  TY = null; TY_PICK = {}; TY_NEWKINDS = {}; TY_EDITCAT = null;
+  $("tyNewBox").hidden = true; drawTypes();
+});
+// ---- raw data download (staff-only types_raw.json, written by the loader) ----
+async function tyRawDownload(codes, name){
+  const btn = $("tyRaw"), was = btn.textContent; btn.textContent = "Preparing…"; btn.disabled = true;
+  try {
+    if (!TY_RAW) { const r = await fetch("types_raw.json", {cache: "no-store"}); if (!r.ok) throw new Error("no raw data file"); TY_RAW = await r.json(); }
+    const want = new Set(codes);
+    const kindOf = code => { const c = TY.codes.find(x => x.code === code); const k = c ? tyCurrent(c) : ""; return k && k !== "OTHER" ? k : ""; };
+    // Our grouping first, then every column of the original weekly file, as it came
+    const cc = TY_RAW.code_col;
+    const head = ["Our project type", "Category", ...TY_RAW.columns];
+    const q = v => { v = v == null ? "" : String(v); return /[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
+    const lines = [head.map(q).join(",")];
+    for (const r of TY_RAW.rows) {
+      if (!want.has(r[cc])) continue;
+      const k = kindOf(r[cc]), kd = TY.kinds[k];
+      lines.push([kd ? kd[1] : "Other", kd ? kd[0] : "Other", ...r].map(q).join(","));
+    }
+    if (lines.length === 1) { alertBox("No filings for those codes in the last 90 days."); return; }
+    const blob = new Blob(["\ufeff" + lines.join("\r\n")], {type: "text/csv;charset=utf-8"});
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+    a.download = `raw-data-${name}-${TY_RAW.updated}.csv`; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    $("tyNote").textContent = `Downloaded ${(lines.length - 1).toLocaleString()} filings (${codes.length} code${codes.length > 1 ? "s" : ""}, since ${fmtD(TY_RAW.since)}).`;
+  } catch(e) {
+    $("tyNote").textContent = "Raw data isn't available here. It's on the loader computer only (run python3 -m loader types); it's never uploaded to the site.";
+  } finally { btn.textContent = was; btn.disabled = false; }
+}
+const alertBox = m => { $("tyNote").textContent = m; };
+function tyFlash(msg, ok){
+  const el = $("tyDirty"); el.textContent = msg; el.style.color = ok ? "var(--ok)" : "var(--accent-text)";
+  setTimeout(() => { el.style.color = ""; if (el.textContent === msg) el.textContent = ""; }, ok ? 4000 : 9000);
+}
+$("tyRaw").addEventListener("click", () => tyRawDownload(TY_SHOWN, ({open: "not-decided", other: "other", all: "all-codes"})[$("tyShow").value] || "codes"));
+$("tyRows").addEventListener("click", e => {
+  const a = e.target.closest("[data-raw]"); if (!a) return;
+  e.preventDefault(); tyRawDownload([a.dataset.raw], a.dataset.raw.replace(/[^A-Za-z0-9]+/g, "_"));
+});
+$("tyShow").addEventListener("change", drawTypes);
+$("tyQ").addEventListener("input", drawTypes);
+$("tyRows").addEventListener("change", e => {
+  const sel = e.target.closest("select[data-ty]"); if (!sel) return;
+  const c = TY.codes.find(x => x.code === sel.dataset.ty);
+  const orig = c.kind !== "OTHER" ? c.kind : (c.decided ? "OTHER" : "");
+  if (sel.value === orig) delete TY_PICK[c.code]; else TY_PICK[c.code] = sel.value;
+  drawTypes();
+});
+$("tySave").addEventListener("click", async () => {
+  let saved = {};
+  let savedKinds = {};
+  try { const j = await (await fetch("/api/type-choices", {cache: "no-store"})).json(); saved = j.codes || {}; savedKinds = j.kinds || {}; } catch(e) {}
+  Object.assign(savedKinds, TY_NEWKINDS);
+  const when = new Date().toISOString().slice(0, 16).replace("T", " ");
+  Object.entries(TY_PICK).forEach(([code, v]) => {
+    // "" = not decided: drop the choice so settings.toml (or Other) applies again
+    if (v === "") { delete saved[code]; } else saved[code] = v;
+    TY_LOG.push({when, by: ME?.email || "", code, to: v || "not decided"});
+  });
+  try {
+    const r = await fetch("/api/type-choices", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({by: ME?.email || "", kinds: savedKinds, codes: saved, log: TY_LOG})});
+    const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status);
+    TY.codes.forEach(c => { if (c.code in TY_PICK) { const v = TY_PICK[c.code]; c.decided = v !== ""; c.kind = v && v !== "OTHER" ? v : "OTHER"; c.by = v ? "admin page" : ""; } });
+    Object.keys(TY_NEWKINDS).forEach(k => TY_LOG.push({when, by: ME?.email || "", code: "(new type)", to: k}));
+    TY_PICK = {}; TY_NEWKINDS = {}; await drawTypes();
+    const open = TY.codes.filter(c => !c.decided).length; $("typesBadge").hidden = !open; $("typesBadge").textContent = open;
+    tyFlash("Saved. The next build uses these choices.", true);
+  } catch(e) {
+    tyFlash("Couldn't save: " + e.message + ". Saving works on the loader computer (http://localhost:8765) for now.", false);
+  }
+});
+function drawKinds(){
+  const groups = tyGroups();
+  const rows = Object.entries(TY.kinds).sort((a, b) => groups.indexOf(a[1][0]) - groups.indexOf(b[1][0]) || a[1][1].localeCompare(b[1][1]));
+  $("tyKindRows").innerHTML = rows.map(([k, [g, l]]) => {
+    const codes = TY.codes.filter(c => (c.code in TY_PICK ? TY_PICK[c.code] : c.kind) === k);
+    return `<tr><td>${esc(l)}${k in TY_NEWKINDS ? `<div class="small" style="color:var(--accent-text)">changed, not saved</div>` : ""}</td>
+      <td>${TY_EDITCAT === k
+        ? `<div style="display:flex;gap:6px;flex-wrap:wrap"><input class="inp" id="tyCatName" placeholder="New category name" maxlength="60" style="width:170px"><button class="btn pri" data-catok="${esc(k)}">OK</button><button class="btn" data-catcancel="1">Cancel</button></div><div class="small" id="tyCatMsg" style="color:var(--accent-text)"></div>`
+        : `<select class="inp" data-kind="${esc(k)}">${groups.map(x => `<option ${x === g ? "selected" : ""}>${esc(x)}</option>`).join("")}<option value="__new">New category…</option></select>`}</td>
+      <td class="tycode muted">${codes.map(c => esc(c.code)).join("<br>") || "none yet"}</td>
+      <td>${codes.reduce((s, c) => s + c.recent, 0).toLocaleString()}</td></tr>`;
+  }).join("");
+}
+$("tyKindRows").addEventListener("change", e => {
+  const sel = e.target.closest("select[data-kind]"); if (!sel) return;
+  const k = sel.dataset.kind, [g, l] = TY.kinds[k];
+  if (sel.value === "__new") { TY_EDITCAT = k; drawKinds(); $("tyCatName").focus(); return; }
+  if (sel.value === g) return;
+  TY.kinds[k] = [sel.value, l]; TY_NEWKINDS[k] = [sel.value, l];
+  drawTypes();
+});
+function tyCatOk(k){
+  const ng = $("tyCatName").value.trim().replace(/\s+/g, " ");
+  if (!ng) return $("tyCatMsg").textContent = "Type a category name.";
+  if (ng.toLowerCase() === "other") return $("tyCatMsg").textContent = "Other is kept for codes not in a group.";
+  const l = TY.kinds[k][1]; TY.kinds[k] = [ng, l]; TY_NEWKINDS[k] = [ng, l]; TY_EDITCAT = null; drawTypes();
+}
+$("tyKindRows").addEventListener("click", e => {
+  const ok = e.target.closest("[data-catok]"); if (ok) return tyCatOk(ok.dataset.catok);
+  if (e.target.closest("[data-catcancel]")) { TY_EDITCAT = null; drawKinds(); }
+});
+$("tyKindRows").addEventListener("keydown", e => {
+  if (e.target.id !== "tyCatName") return;
+  if (e.key === "Enter") tyCatOk(TY_EDITCAT); else if (e.key === "Escape") { TY_EDITCAT = null; drawKinds(); }
+});
+function tyGroups(){ return [...new Set(Object.values(TY.kinds).map(([g]) => g))]; }
+$("tyNew").addEventListener("click", async () => {
+  await loadTypes();
+  $("tyNewGroup").innerHTML = tyGroups().map(g => `<option>${esc(g)}</option>`).join("") + `<option value="__new">New category…</option>`;
+  $("tyNewBox").hidden = false; $("tyNewMsg").textContent = ""; $("tyNewLabel").value = ""; $("tyNewGroupName").hidden = true; $("tyNewLabel").focus();
+});
+$("tyNewGroup").addEventListener("change", () => { $("tyNewGroupName").hidden = $("tyNewGroup").value !== "__new"; });
+$("tyNewCancel").addEventListener("click", () => { $("tyNewBox").hidden = true; });
+$("tyNewAdd").addEventListener("click", () => {
+  const label = $("tyNewLabel").value.trim().replace(/\s+/g, " ");
+  const group = ($("tyNewGroup").value === "__new" ? $("tyNewGroupName").value : $("tyNewGroup").value).trim().replace(/\s+/g, " ");
+  const key = label.toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_|_$/g, "");
+  if (!label || !key) return $("tyNewMsg").textContent = "Give the type a name.";
+  if (!group || group.toLowerCase() === "other") return $("tyNewMsg").textContent = "Pick a category (not Other).";
+  if (TY.kinds[key] || Object.values(TY.kinds).some(([, l]) => l.toLowerCase() === label.toLowerCase())) return $("tyNewMsg").textContent = "That type already exists.";
+  TY.kinds[key] = [group, label]; TY_NEWKINDS[key] = [group, label];
+  $("tyNewBox").hidden = true; drawTypes();
+});
+if (MY_ROLE) loadTypes();
+})();
+</script>
+</body>
+</html>

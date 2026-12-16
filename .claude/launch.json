@@ -4,7 +4,9 @@
     {
       "name": "ve-leads",
       "runtimeExecutable": "ruby",
-      "runtimeArgs": ["-run", "-e", "httpd", "ve-leads", "-p", "8765"],
+      "runtimeArgs": [
+        "serve.rb"
+      ],
       "port": 8765
     }
   ]

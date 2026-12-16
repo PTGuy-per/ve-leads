@@ -1,0 +1,126 @@
+# VE Leads loader settings. Edit here; no code changes needed.
+# Paths are relative to the project folder ("LeadGen tool").
+
+[source]
+# Weekly case download, one CSV per region and year. {region} and {year} are filled in.
+csv_url = "https://oeaaa.faa.gov/oeaaa/oe3a-external-api/downloadArchives.do?fname=Part77{region}{year}List.gzip"
+# Regions to download. WTE / WTW are the wind-turbine groups (included: OPEN_QUESTIONS #34).
+regions = ["AAL", "ACE", "AEA", "AGL", "ANE", "ANM", "ASO", "ASW", "AWP", "WTE", "WTW"]
+# In January..this month, also download last year's files (the 90-day window reaches back into it).
+previous_year_until_month = 3
+# Name tag sent with every request. Add a business contact email in brackets if you like,
+# e.g. "VE-Leads/1.0 (contact: leads@yourcompany.com)". Never a personal address.
+user_agent = "VE-Leads/1.0"
+# Be gentle: seconds to wait between downloads, and retries before giving up.
+pause_seconds = 5
+retries = 3
+timeout_seconds = 300
+
+[api_fallback]
+# When a region's weekly file fails, fetch its recent filings from the public API instead
+# (fewer details: no work schedule or location text until the weekly file comes through).
+enabled = true
+url = "https://oeaaa.faa.gov/oeaaa/services/caseList/{type}/{year}?region={region}&dateEnteredStart={start}&dateEnteredEnd={end}"
+days = 100          # how far back to fetch (a little more than the 90-day window)
+chunk_days = 14     # one request per 14 days per case type, well under the 8,000-row limit
+
+[leads]
+# Days of filings customers see (by the site's earliest filing date).
+window_days = 90
+# Only filings from the last lookback_days are grouped into sites (older ones stay in the database).
+# Keep it equal to window_days: if a site's older filings were included, its start date would fall
+# outside the window and the whole site, new filings and all, would drop out of the list.
+lookback_days = 90
+# Case types to include: OE = off-airport, NRA = on-airport. Both, as decided 2026-12-14.
+case_types = ["OE", "NRA"]
+# "Notice of" values left out of the customer list (OPEN_QUESTIONS #37). Kept in the database.
+skip_notice_of = ["Existing"]
+
+[sites]
+# Filings are one site when they are linked by "prior ASN", or within near_meters of each other,
+# or have the same sponsor and are within same_sponsor_meters (e.g. a solar farm with 200 cranes).
+near_meters = 100
+same_sponsor_meters = 3000
+# Wind turbines have no sponsor name in the data: join turbines filed the same day within this distance
+wind_farm_meters = 2000
+
+[checks]
+# Stop instead of writing a new list if it has fewer than this share of the previous list's sites.
+min_share_of_previous = 0.7
+
+[output]
+# What the app reads. The customer file has no IDs, source or original status wording.
+customer_file = "ve-leads/leads.json"
+admin_file = "ve-leads/leads_admin.json"
+
+[backup]
+# After each run, copy the database, new downloads and lead files (compressed) to this folder.
+# Google Drive syncs it to the cloud. Nothing in it is ever deleted.
+enabled = true
+folder = "~/Library/CloudStorage/GoogleDrive-pavan.iiml@gmail.com/My Drive/VE Leads backups"
+
+# ---------- Project types (Kyle's grouping, 2026-12-14) ----------
+# Each source type code maps to one of our project types; each project type belongs to a group.
+# A code not listed below is "Other". The weekly report lists Other codes and any code seen for
+# the first time, so you can add them here.
+[types]
+# Show "Other" projects to customers? (Admins always see them.)
+show_other_to_customers = false
+
+[types.kinds]          # our project type = [group, label shown in the app]
+BUILDING          = ["Commercial", "Building"]
+HIGH_RISE         = ["Commercial", "High rise / skyscraper"]
+CRANE             = ["Commercial", "Crane (generic)"]
+MOBILE_EQUIPMENT  = ["Commercial", "Mobile construction equipment"]
+TOWER_CRANE       = ["Commercial", "Tower crane"]
+MOBILE_CRANE      = ["Commercial", "Mobile crane"]
+PARKING_STRUCTURE = ["Commercial", "Parking structure"]
+COMMERCIAL_BLDG   = ["Commercial", "Commercial use building"]
+MULTI_PURPOSE     = ["Commercial", "Multi-purpose building"]
+MULTI_UNIT        = ["Commercial", "Multi-unit housing"]
+FIXED_CRANE       = ["Commercial", "Stationary / fixed crane"]
+STADIUM           = ["Commercial", "Stadium"]
+POWER_PLANT       = ["Heavy Civil", "Power plant"]
+ROAD              = ["Heavy Civil", "Roads"]
+BRIDGE            = ["Heavy Civil", "Bridges"]
+RAILROAD          = ["Heavy Civil", "Railroad"]
+WIND_TURBINE      = ["Renewables", "Wind turbines"]
+SOLAR_FARM        = ["Renewables", "Solar farms"]
+
+[types.codes]          # source code = our project type
+"BUILDING"                     = "BUILDING"
+"BUILDING$SKYSCRAPER"          = "HIGH_RISE"
+"CRANE"                        = "CRANE"
+"CONSTRUCTION$VEHICLE"         = "MOBILE_EQUIPMENT"
+"CRANE$TOWER"                  = "TOWER_CRANE"
+"CRANE$MOBILE"                 = "MOBILE_CRANE"
+"BUILDING$PARKING"             = "PARKING_STRUCTURE"
+"BUILDING$COMMERCIAL"          = "COMMERCIAL_BLDG"
+"BUILDING$MULTI_PURPOSE"       = "MULTI_PURPOSE"
+"BUILDING$MULTI_UNIT"          = "MULTI_UNIT"
+"CRANE$FIXED"                  = "FIXED_CRANE"
+"STADIUM"                      = "STADIUM"
+"POWER_PLANT"                  = "POWER_PLANT"
+"TRAVERSE_WAY$PUBLIC_ROAD"     = "ROAD"
+"TRAVERSE_WAY$PRIVATE_ROAD"    = "ROAD"
+"TRAVERSE_WAY$INTERSTATE"      = "ROAD"
+"BRIDGE"                       = "BRIDGE"
+"BRIDGE$DRAW"                  = "BRIDGE"
+"BRIDGE$TOWER"                 = "BRIDGE"
+"TRAVERSE_WAY$RAILROAD"        = "RAILROAD"
+"TRAVERSE_WAY$LIGHT_RAILWAY"   = "RAILROAD"
+"WINDMILL"                     = "WIND_TURBINE"
+"WINDMILL_FARMS"               = "WIND_TURBINE"
+"ELECTRICAL_SYSTEM$SOLAR_PANEL" = "SOLAR_FARM"
+"TOWER$SOLAR"                  = "SOLAR_FARM"
+# Not mapped on purpose, for Kyle to decide (OPEN_QUESTIONS #43): CONSTRUCTION$OTHER
+# ("Stationary/Fixed Construction Equipment", the most common code of all), CRANE$BARGE,
+# CRANE$GANTRY, CRANE$WINDMILL, BUILDING$WINDMILL, WINDMILL_FARMS$MET.
+
+[report]
+# Weekly report at the end of every run: saved in data/reports/ and, when email = true and
+# SMTP_USER / SMTP_PASSWORD are in .env, emailed to these people (see RUNBOOK "Weekly email").
+email = true
+recipients = ["pavan.iiml@gmail.com", "kpgreen3@gmail.com"]
+smtp_host = "smtp.gmail.com"
+smtp_port = 587

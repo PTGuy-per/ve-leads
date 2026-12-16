@@ -1,0 +1,198 @@
+{
+  "updated": "2026-12-16 09:27",
+  "by": "Pavan's notes 2026-12-16 (entered by Claude)",
+  "kinds": {
+    "ANTENNA_TOWER": [
+      "Infrastructure",
+      "Antenna tower"
+    ],
+    "BARGE_CRANE": [
+      "Heavy Civil",
+      "Barge crane"
+    ],
+    "BILLBOARD": [
+      "Heavy Civil",
+      "Billboard"
+    ],
+    "CATENARY": [
+      "Infrastructure",
+      "Catenary / power line"
+    ],
+    "CONSTRUCTION_EQUIPMENT": [
+      "Heavy Civil",
+      "Stationary construction equipment"
+    ],
+    "FENCE": [
+      "Heavy Civil",
+      "Fence"
+    ],
+    "GANTRY_CRANE": [
+      "Heavy Civil",
+      "Derrick / gantry crane"
+    ],
+    "LIGHTING_POLE": [
+      "Infrastructure",
+      "Lighting pole"
+    ],
+    "POWER_LINE_TOWER": [
+      "Infrastructure",
+      "Power-line tower"
+    ],
+    "UTILITY_POLE": [
+      "Infrastructure",
+      "Utility pole"
+    ],
+    "WATER_TOWER": [
+      "Infrastructure",
+      "Water tower"
+    ],
+    "WIND_BARGE_CRANE": [
+      "Renewables",
+      "Wind-turbine barge crane"
+    ]
+  },
+  "codes": {
+    "BUILDING$HANGAR": "OTHER",
+    "BUILDING$HOME": "OTHER",
+    "BUILDING$SCHOOL": "OTHER",
+    "CATENARY": "CATENARY",
+    "CONSTRUCTION$OTHER": "CONSTRUCTION_EQUIPMENT",
+    "CRANE$BARGE": "BARGE_CRANE",
+    "CRANE$GANTRY": "GANTRY_CRANE",
+    "CRANE$WINDMILL": "WIND_BARGE_CRANE",
+    "FENCE": "FENCE",
+    "FENCE$SECURITY": "FENCE",
+    "OTHER": "OTHER",
+    "POLE$LIGHTING": "LIGHTING_POLE",
+    "POLE$UTILITY": "UTILITY_POLE",
+    "SIGN$BILLBOARD": "BILLBOARD",
+    "STACK": "OTHER",
+    "TOWER": "OTHER",
+    "TOWER$ANTENNA": "ANTENNA_TOWER",
+    "TRANSMISSION_LINE$T_L_TOWER": "POWER_LINE_TOWER",
+    "WATER_TOWER": "WATER_TOWER",
+    "WINDMILL_FARMS$MET": "OTHER"
+  },
+  "log": [
+    {
+      "when": "2026-12-16",
+      "by": "Pavan's notes (entered by Claude)",
+      "code": "POLE$UTILITY",
+      "to": "UTILITY_POLE"
+    },
+    {
+      "when": "2026-12-16",
+      "by": "Pavan's notes (entered by Claude)",
+      "code": "TRANSMISSION_LINE$T_L_TOWER",
+      "to": "POWER_LINE_TOWER"
+    },
+    {
+      "when": "2026-12-16",
+      "by": "Pavan's notes (entered by Claude)",
+      "code": "TOWER$ANTENNA",
+      "to": "ANTENNA_TOWER"
+    },
+    {
+      "when": "2026-12-16",
+      "by": "Pavan's notes (entered by Claude)",
+      "code": "POLE$LIGHTING",
+      "to": "LIGHTING_POLE"
+    },
+    {
+      "when": "2026-12-16",
+      "by": "Pavan's notes (entered by Claude)",
+      "code": "CATENARY",
+      "to": "CATENARY"
+    },
+    {
+      "when": "2026-12-16",
+      "by": "Pavan's notes (entered by Claude)",
+      "code": "WATER_TOWER",
+      "to": "WATER_TOWER"
+    },
+    {
+      "when": "2026-12-16",
+      "by": "Pavan's notes (entered by Claude)",
+      "code": "CONSTRUCTION$OTHER",
+      "to": "CONSTRUCTION_EQUIPMENT"
+    },
+    {
+      "when": "2026-12-16",
+      "by": "Pavan's notes (entered by Claude)",
+      "code": "CRANE$BARGE",
+      "to": "BARGE_CRANE"
+    },
+    {
+      "when": "2026-12-16",
+      "by": "Pavan's notes (entered by Claude)",
+      "code": "CRANE$GANTRY",
+      "to": "GANTRY_CRANE"
+    },
+    {
+      "when": "2026-12-16",
+      "by": "Pavan's notes (entered by Claude)",
+      "code": "SIGN$BILLBOARD",
+      "to": "BILLBOARD"
+    },
+    {
+      "when": "2026-12-16",
+      "by": "Pavan's notes (entered by Claude)",
+      "code": "FENCE",
+      "to": "FENCE"
+    },
+    {
+      "when": "2026-12-16",
+      "by": "Pavan's notes (entered by Claude)",
+      "code": "FENCE$SECURITY",
+      "to": "FENCE"
+    },
+    {
+      "when": "2026-12-16",
+      "by": "Pavan's notes (entered by Claude)",
+      "code": "CRANE$WINDMILL",
+      "to": "WIND_BARGE_CRANE"
+    },
+    {
+      "when": "2026-12-16",
+      "by": "Pavan's notes (entered by Claude)",
+      "code": "WINDMILL_FARMS$MET",
+      "to": "OTHER"
+    },
+    {
+      "when": "2026-12-16",
+      "by": "Pavan's notes (entered by Claude)",
+      "code": "BUILDING$HANGAR",
+      "to": "OTHER"
+    },
+    {
+      "when": "2026-12-16",
+      "by": "Pavan's notes (entered by Claude)",
+      "code": "BUILDING$HOME",
+      "to": "OTHER"
+    },
+    {
+      "when": "2026-12-16",
+      "by": "Pavan's notes (entered by Claude)",
+      "code": "BUILDING$SCHOOL",
+      "to": "OTHER"
+    },
+    {
+      "when": "2026-12-16",
+      "by": "Pavan's notes (entered by Claude)",
+      "code": "STACK",
+      "to": "OTHER"
+    },
+    {
+      "when": "2026-12-16",
+      "by": "Pavan's notes (entered by Claude)",
+      "code": "OTHER",
+      "to": "OTHER"
+    },
+    {
+      "when": "2026-12-16",
+      "by": "Pavan's notes (entered by Claude)",
+      "code": "TOWER",
+      "to": "OTHER"
+    }
+  ]
+}

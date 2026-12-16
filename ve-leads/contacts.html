@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VE Leads – Contact details</title>
+<link rel="icon" href="assets/ve-logo.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.min.js"></script>
+<script src="config.js?v=3"></script>
+<script src="pricing.js?v=13"></script>
+<script src="auth.js?v=9"></script>
+<style>
+:root{--bg:#F6F6F7;--panel:#fff;--ink:#1F2328;--muted:#6B7078;--line:#E6E7EA;--line2:#D5D8DC;--accent:#EF4C3F;--accent-text:#B3261E;--ok:#1E7B4B;--ok-soft:#E3F4EA;--thead:#F3F4F5;--hdr-line:#3A3F46}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:13.5px/1.45 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:10px 20px;background:#1F2328;color:#fff;flex-wrap:wrap}
+header h1{font-size:17px;margin:0}
+header .tag{font-size:11px;font-weight:600;background:var(--accent);color:#fff;border-radius:999px;padding:2px 9px}
+header .who{margin-left:auto;color:#A9AEB5;font-size:12.5px}
+header a{color:#fff;text-decoration:none;font-size:13px;border:1px solid var(--hdr-line);border-radius:8px;padding:6px 12px}
+main{max-width:1180px;margin:0 auto;padding:18px 20px 40px}
+.intro{color:var(--muted);margin:0 0 14px;max-width:820px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.inp{height:34px;border:1px solid var(--line2);border-radius:8px;padding:0 10px;background:#fff;font:inherit}
+.btn{height:32px;border:1px solid var(--line2);background:#fff;border-radius:8px;padding:0 12px;cursor:pointer;font:inherit;font-weight:500;white-space:nowrap}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.count{margin-left:auto;color:var(--muted)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:auto}
+table{width:100%;border-collapse:collapse}
+th{background:var(--thead);text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.done td:first-child{box-shadow:inset 3px 0 0 var(--ok)}
+.muted{color:var(--muted)}.small{font-size:12px}
+.em{display:flex;gap:6px;align-items:center}
+.em .inp{width:240px}
+.em .inp.bad{border-color:var(--accent);background:#FFF6F5}
+.saved{font-size:11.5px;color:var(--ok);margin-top:4px}
+.pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;padding:10px 12px}
+.gate{max-width:460px;margin:80px auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:26px;text-align:center}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1F2328;color:#fff;padding:9px 16px;border-radius:9px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <a href="#" id="back" title="Go back" hidden style="border:0;padding:6px 8px 6px 0;font-size:14px">← Back</a>
+  <h1>VE Leads</h1><span class="tag">Contact details</span>
+  <span class="who" id="who"></span>
+  <span id="links"></span>
+</header>
+
+<div class="gate" id="gate" hidden>
+  <h2 style="margin:0 0 8px">This page is for contact editors</h2>
+  <p class="muted" id="gateText"></p>
+  <p><a href="index.html" style="color:var(--accent-text)">Go to sign in</a></p>
+</div>
+
+<main id="app" hidden>
+  <p class="intro">Search for a project site and add a contact email for it. Only contact editors, admins and owners see these emails; customers don't. Each change records who made it and when.</p>
+  <div class="bar">
+    <input class="inp" id="q" type="search" placeholder="Search project, city, county, location…" style="flex:1;min-width:260px" aria-label="Search sites">
+    <select class="inp" id="st" aria-label="State"><option value="">All states</option></select>
+    <select class="inp" id="show" aria-label="Show"><option value="">All sites</option><option value="missing">Missing email</option><option value="has">Has email</option></select>
+    <span class="count" id="count"></span>
+  </div>
+  <div class="card">
+    <table><thead><tr><th>Project</th><th>Location</th><th>Filed</th><th>Contact email</th><th>Last updated</th></tr></thead><tbody id="rows"></tbody></table>
+    <div class="pager"><button class="btn" id="prev">‹ Previous</button><span class="muted" id="pg"></span><button class="btn" id="next">Next ›</button></div>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+// Wait for the shared data (pricing, companies, team) from the database first: pricing.js
+(async () => { await VE_DATA.ready();
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const toast = t => { $("toast").textContent = t; $("toast").classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => $("toast").classList.remove("on"), 2200); };
+const fmt = d => d ? new Date(d + "T00:00:00").toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"}) : "";
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const PAGE = 50;
+
+const ME = signedInUser(), ROLE = staffRoleOf(ME?.email);   // owner, admin, editor or researcher
+if (!ROLE) {
+  $("gate").hidden = false;
+  $("gateText").textContent = ME ? `${ME.email} isn't on the contact editor list. An owner or admin can add you under Admin → Team & access.` : "Sign in first; this page is only for people on the contact editor list.";
+} else {
+  $("app").hidden = false;
+  $("who").textContent = `${ME.email} · ${{editor: "Contact editor", researcher: "Researcher", owner: "Owner", admin: "Admin"}[ROLE]}`;
+  // Admins and owners arrive from another page: give them a way back (editors only have this page)
+  if (ROLE === "owner" || ROLE === "admin") { $("back").hidden = false; $("back").onclick = e => { e.preventDefault();
+    const from = document.referrer && new URL(document.referrer).origin === location.origin ? document.referrer : "admin.html";
+    if (history.length > 1 && document.referrer) history.back(); else location.href = from; }; }
+  $("links").innerHTML = ROLE === "editor" ? `<a href="#" id="signout">Sign out</a>` : ROLE === "researcher" ? `<a href="research.html">Research</a> <a href="#" id="signout">Sign out</a>` : `<a href="admin.html">Admin page</a> <a href="index.html">Lead finder</a>`;
+  if ($("signout")) $("signout").onclick = e => { e.preventDefault(); (window.VE_AUTH ? VE_AUTH.signOut() : Promise.resolve()).then(() => { localStorage.removeItem("veUser"); location.href = "index.html"; }); };
+  init();
+}
+
+let ALL = [], page = 0, contacts = loadContacts();
+async function init(){
+  try {   // all sites (incl. staff-only ones), from the database; only staff and contact editors can read them all
+    const sb = window.VE_SB, cols = "id,name,st,city,co,loc,sub", step = 1000;
+    const first = await sb.from("sites").select(cols, {count: "exact"}).order("id").range(0, step - 1);
+    if (first.error) throw first.error;
+    const rest = []; for (let i = step; i < (first.count || 0); i += step) rest.push(sb.from("sites").select(cols).order("id").range(i, i + step - 1));
+    const pages = await Promise.all(rest); for (const p of pages) if (p.error) throw p.error;
+    ALL = first.data.concat(...pages.map(p => p.data));
+  } catch(e) { $("rows").innerHTML = `<tr><td colspan="5" class="muted">Couldn't load the project list.</td></tr>`; return; }
+  ALL.sort((a, b) => (b.sub || "").localeCompare(a.sub || ""));
+  $("st").innerHTML += [...new Set(ALL.map(d => d.st))].filter(Boolean).sort().map(s => `<option value="${s}">${STATE_NAMES[s] ? `${esc(STATE_NAMES[s])} (${s})` : s}</option>`).join("");
+  ["q", "st", "show"].forEach(id => $(id).addEventListener("input", () => { page = 0; draw(); }));
+  $("prev").onclick = () => { page--; draw(); }; $("next").onclick = () => { page++; draw(); };
+  draw();
+}
+function list(){
+  const q = $("q").value.trim().toLowerCase(), st = $("st").value, show = $("show").value;
+  return ALL.filter(d => (!st || d.st === st) &&
+    (!show || (show === "missing" ? !contacts[d.id]?.email : !!contacts[d.id]?.email)) &&
+    (!q || [d.name, d.city, d.co, d.st, d.loc, contacts[d.id]?.email].join(" ").toLowerCase().includes(q)));
+}
+function draw(){
+  const L = list(), pages = Math.max(1, Math.ceil(L.length / PAGE)); page = Math.min(Math.max(0, page), pages - 1);
+  const withEmail = ALL.filter(d => contacts[d.id]?.email).length;
+  $("count").textContent = `${L.length.toLocaleString()} sites · ${withEmail} with an email`;
+  $("pg").textContent = `Page ${page + 1} of ${pages}`; $("prev").disabled = page === 0; $("next").disabled = page >= pages - 1;
+  $("rows").innerHTML = L.slice(page * PAGE, page * PAGE + PAGE).map(d => { const c = contacts[d.id] || {};
+    return `<tr class="${c.email ? "done" : ""}"><td><b>${esc(d.name)}</b></td>
+      <td>${esc(d.city)}${d.co ? `, ${esc(d.co)} County` : ""}, ${esc(d.st)}<div class="muted small">${esc(d.loc || "")}</div></td>
+      <td class="muted" style="white-space:nowrap">${fmt(d.sub)}</td>
+      <td><div class="em"><input class="inp" type="email" data-id="${esc(d.id)}" value="${esc(c.email || "")}" placeholder="name@company.com" aria-label="Contact email for ${esc(d.name)}"><button class="btn pri" data-save="${esc(d.id)}">Save</button></div></td>
+      <td class="muted small">${c.by ? `${esc(c.by)}<br>${fmt(c.d)}` : "—"}</td></tr>`; }).join("") || `<tr><td colspan="5" class="muted">No sites match.</td></tr>`;
+  $("rows").querySelectorAll("[data-save]").forEach(b => b.onclick = () => save(b.dataset.save));
+  $("rows").querySelectorAll("input[data-id]").forEach(i => i.onkeydown = e => { if (e.key === "Enter") save(i.dataset.id); });
+}
+function save(id){
+  const inp = document.querySelector(`input[data-id="${CSS.escape(id)}"]`), v = inp.value.trim().toLowerCase();
+  if (v && !EMAIL_RE.test(v)) { inp.classList.add("bad"); toast("That doesn't look like an email address."); return; }
+  inp.classList.remove("bad");
+  const old = contacts[id]?.email || "";
+  if (v === old) { toast("No change."); return; }
+  const today = new Date().toISOString().slice(0, 10);
+  contacts[id] = {email: v, by: ME.email, d: today, history: [...(contacts[id]?.history || []), {from: old, to: v, by: ME.email, d: today}]};
+  saveContacts(contacts); draw(); toast(v ? "Saved." : "Email removed.");
+}
+})();
+</script>
+</body>
+</html>

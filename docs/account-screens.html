@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VE Leads account screens</title>
+<meta name="claude:search" content="Reference sheet with a Preview as picker and sample screens for a lead-finder subscription app: what customers see when slots change at renewal, a payment fails, a trial runs out, a plan is cancelled or a price changes, plus the matching emails and admin views. Laid out as a lifecycle strip followed by mock app screens with captions.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a product reference sheet for the two founders, calm and exact
+   IDEA a product spec board: each scenario pinned as real app screens with its trigger and timing
+   PICTURE the subscription lifecycle strip (trial → active → payment due → paused / cancelled → ended) with what users see at each stop
+   COLOUR the app's own: charcoal #1F2328 bands, coral #EF4C3F accent, status colours red/amber/blue/green
+   TYPE Inter Tight 700 for titles + Inter
+   LAYOUT charcoal title band with the lifecycle strip; then one band per scenario, caption left and screens right; stacks on phones */
+:root{color-scheme:light dark;--bg:light-dark(#F6F6F7,#121417);--panel:light-dark(#fff,#1B1E22);--ink:light-dark(#1F2328,#ECEDEF);--muted:light-dark(#5F656D,#A3A8AF);--line:light-dark(#E3E5E8,#2C3036);--coral:#EF4C3F;--char:#1F2328}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--char);color:#fff}
+.top h1{font-size:clamp(32px,4.4vw,48px)}
+.top p{color:#B9BEC5;max-width:62ch;margin:10px 0 0}
+.sample{font-size:13px;color:#9AA0A8;margin-top:6px}
+.nav{display:flex;gap:6px;flex-wrap:wrap;margin-top:22px}
+.nav a{color:#fff;text-decoration:none;font-size:14px;border:1px solid #3A3F46;border-radius:999px;padding:6px 12px}
+.nav a:hover{background:#2B3036}
+/* lifecycle strip */
+.life{margin-top:28px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;position:relative}
+.stop{position:relative;padding:0 10px 0 0}
+.stop .bar{height:10px;border-radius:0}
+.stop:first-child .bar{border-radius:99px 0 0 99px}.stop:last-child .bar{border-radius:0 99px 99px 0}
+.stop .dot{width:18px;height:18px;border-radius:50%;border:3px solid var(--char);position:absolute;left:0;top:-4px}
+.stop h3{margin:16px 0 4px;font-size:16px}
+.stop p{margin:0;font-size:13.5px;color:#C4C8CE;line-height:1.45}
+.stop .when{font-size:13px;color:#fff;font-weight:600;margin-top:6px}
+.fork{margin-top:14px;font-size:13.5px;color:#C4C8CE}
+/* scenario bands */
+.scn{border-top:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start}
+.cap h2{font-size:clamp(24px,2.6vw,32px)}
+.cap p{color:var(--muted);margin:10px 0 0}
+.cap dl{margin:16px 0 0;font-size:14px;display:grid;grid-template-columns:auto 1fr;gap:6px 12px}
+.cap dt{color:var(--muted)}.cap dd{margin:0;font-weight:500}
+.shots{display:grid;gap:16px}
+.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.lbl{font-size:13px;color:var(--muted);margin:0 0 6px;font-weight:600}
+/* mock app chrome (always light: these are screenshots of the app) */
+.app{background:#fff;color:#1F2328;border:1px solid #D9DCE0;border-radius:12px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.05);font-size:13px;color-scheme:light}
+.hdr{background:#1F2328;color:#fff;display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:12.5px;flex-wrap:wrap}
+.logo{width:20px;height:20px;border-radius:5px;background:var(--coral);display:grid;place-items:center;font:700 10px Inter;color:#fff}
+.hdr b{font-size:14px}.hdr .sp{flex:1}
+.pill{border:1px solid #3A3F46;background:#2B3036;color:#C9CDD2;border-radius:999px;padding:2px 9px;font-size:11.5px;white-space:nowrap}
+.av{width:22px;height:22px;border-radius:50%;background:var(--coral);display:grid;place-items:center;font-size:10px;font-weight:700}
+.ban{display:flex;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid;flex-wrap:wrap;line-height:1.45}
+.ban .t{flex:1;min-width:200px}
+.ban .btn{border-radius:7px;padding:5px 11px;font-weight:600;font-size:12.5px;white-space:nowrap}
+.ban .gh{border:1px solid currentColor;opacity:.8;background:none}
+.ban .ico{width:18px;height:18px;border-radius:50%;display:inline-grid;place-items:center;font-size:11px;font-weight:800;flex:none;color:#fff}
+.inf{background:#F4F6F9;color:#1F2328;border-color:#DFE3E8}.inf .ico{background:#5B6B7F}.inf .btn:not(.gh){background:#fff;color:#1F2328;border:1px solid #C9CFD6}
+.act{background:#FFF1CC;color:#5C3D00;border-color:#EBC15A;box-shadow:inset 4px 0 0 #E0A21B}.act .ico{background:#E0A21B}.act .btn:not(.gh){background:#1F2328;color:#fff}
+.red .ico{background:#C9372C}
+.ban .days{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;white-space:nowrap;background:rgba(0,0,0,.08)}.act .days{background:#E0A21B;color:#fff}
+.ban .delta{font-weight:700;border-radius:5px;padding:0 5px;background:#FDE7D3;color:#8A3B00;white-space:nowrap}
+.levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}
+.lv{border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.45;border:1px solid}
+.lv b{display:block;font-size:14px}
+@media(max-width:700px){.levels{grid-template-columns:minmax(0,1fr)}}
+.red{background:#FDECEA;color:#8C1D18;border-color:#F5C2BD}.red .btn:not(.gh){background:#C9372C;color:#fff}
+.amb{background:#FFF4D6;color:#6D4A00;border-color:#F1D48A}.amb .btn:not(.gh){background:#1F2328;color:#fff}
+.blu{background:#E5EDFF;color:#1B3F8F;border-color:#C5D5FB}.blu .btn:not(.gh){background:#1F4FBF;color:#fff}
+.body{padding:10px 12px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;background:#FAFAFB}
+.body i{display:block;height:9px;border-radius:3px;background:#E7E9EC}
+.body i.w{grid-column:span 2}.body i.m{grid-column:span 6;height:62px;background:#E7EBEF}
+.modal{position:relative;background:#FAFAFB;padding:18px 12px;display:grid;place-items:center}
+.modal::before{content:"";position:absolute;inset:0;background:rgba(31,35,40,.38)}
+.dlg{position:relative;background:#fff;border-radius:12px;width:min(340px,100%);text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.2);overflow:hidden}
+.dlg .dh{border-bottom:1px solid #EBEDF0;padding:9px;font-weight:600;font-size:13px}
+.dlg .ic{width:38px;height:38px;border-radius:10px;background:#FDECEA;margin:14px auto 6px;display:grid;place-items:center}
+.dlg h4{margin:0 14px 6px;font-size:16px}
+.dlg p{margin:0 16px 12px;color:#5F656D;font-size:12.5px}
+.dlg .df{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #EBEDF0;padding:9px 12px}
+.dlg .df span{text-decoration:underline;font-weight:600}
+.cta{background:var(--coral);color:#fff;border-radius:8px;padding:6px 12px;font-weight:600;font-size:12.5px;display:inline-block}
+.block{padding:22px 14px;background:#F2F3F5;display:grid;place-items:center}
+.block .box{background:#fff;border:1px solid #E3E5E8;border-radius:12px;padding:18px;text-align:center;width:min(330px,100%)}
+.block h4{margin:6px 0 4px;font-size:16px}.block p{margin:0 0 12px;color:#5F656D;font-size:12.5px}
+/* email mock */
+.mail{background:#fff;color:#1F2328;border:1px solid #D9DCE0;border-radius:12px;overflow:hidden;font-size:13px;color-scheme:light}
+.mail .mh{background:#F3F4F5;padding:8px 12px;font-size:12px;color:#5F656D;border-bottom:1px solid #E3E5E8;line-height:1.5}
+.mail .mh b{color:#1F2328}
+.mail .mb{padding:14px 16px;line-height:1.55}
+.mail .mb p{margin:0 0 9px}
+.mail table{border-collapse:collapse;margin:4px 0 10px;font-size:12.5px}
+.mail td,.mail th{border-bottom:1px solid #EBEDF0;padding:4px 10px 4px 0;text-align:left}
+.mail th{color:#5F656D;font-weight:600}
+.up{color:#B3261E;font-weight:700}
+/* plans + admin bits */
+.toast{background:#1F2328;color:#fff;border-radius:9px;padding:9px 12px;font-size:12.5px;margin:12px;line-height:1.45}
+.toast u{color:#FFB4AD;font-weight:700}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px 12px 0}
+.card{border:1.5px solid #E3E5E8;border-radius:9px;padding:8px;font-size:12px}
+.card b{display:block;font-size:13px}.card.hl{border-color:var(--coral);box-shadow:0 0 0 4px rgba(239,76,63,.25)}
+.tl{list-style:none;margin:0;padding:12px 14px 4px 26px;position:relative;font-size:12.5px}
+.tl::before{content:"";position:absolute;left:16px;top:16px;bottom:12px;width:2px;background:#E3E5E8}
+.tl li{position:relative;padding-bottom:10px}
+.tl li::before{content:"";position:absolute;left:-14px;top:4px;width:9px;height:9px;border-radius:50%;background:#fff;border:2px solid #C9CDD2}
+.tl li.ok::before{border-color:#1E7B4B}.tl li.bad::before{background:#EF4C3F;border-color:#EF4C3F}
+.tl s{color:#8A9098;text-decoration:none;font-size:11.5px;display:block}
+.hint{margin:10px 12px 12px;background:#F3F4F5;border-radius:8px;padding:8px 10px;font-size:12px}
+.sel{margin:12px 12px 0;border:1px solid #D5D8DC;border-radius:7px;padding:6px 9px;font-size:12.5px;display:flex;justify-content:space-between}
+.foot{color:var(--muted);font-size:14px}
+.pv{background:var(--panel);border-bottom:1px solid var(--line)}
+.pvbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.pvbar h2{font-size:clamp(22px,2.4vw,28px);flex:1;min-width:220px}
+.pvbar label{font-size:14px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.pvbar select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44px}
+.pvgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:20px;align-items:start}
+.pvnote{font-size:14px;color:var(--muted)}
+.pvnote b{color:var(--ink)}
+.pvnote ul{margin:8px 0 0;padding-left:18px}
+.pvbody{position:relative;min-height:230px}
+.pvbody .modal{position:absolute;inset:0;padding:12px}
+@media(max-width:860px){.pvgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.life{grid-template-columns:minmax(0,1fr);gap:14px}.stop{padding-left:28px}.stop .bar{position:absolute;left:7px;top:0;bottom:-14px;width:4px;height:auto;border-radius:0!important}.stop .dot{top:0}.stop h3{margin-top:0}}
+@media(max-width:600px){.two{grid-template-columns:minmax(0,1fr)}.cards{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.card.hl{animation:pulse 2.4s ease-in-out infinite}@keyframes pulse{50%{box-shadow:0 0 0 7px rgba(239,76,63,.12)}}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+  <h1>What customers see when their account changes</h1>
+  <p>Every message a VE Leads customer gets about their subscription: when it appears, what it says, and what happens next. The same screens are built into the prototype.</p>
+  <div class="sample">Sample companies and dates. Prices are placeholders.</div>
+  <div class="life" aria-label="Subscription lifecycle">
+    <div class="stop"><div class="bar" style="background:#4C7BEA"></div><div class="dot" style="background:#4C7BEA"></div><h3>Trial</h3><p>Info banner with days left. Email 3 days before the end.</p><div class="when">14 days</div></div>
+    <div class="stop"><div class="bar" style="background:#2E9E63"></div><div class="dot" style="background:#2E9E63"></div><h3>Active</h3><p>No banner. Heads-up 30 days before renewal if slots or price change.</p><div class="when">Renews monthly or yearly</div></div>
+    <div class="stop"><div class="bar" style="background:#E0A21B"></div><div class="dot" style="background:#E0A21B"></div><h3>Cancelled</h3><p>“Plan ends” banner. Full access until the paid period ends.</p><div class="when">Until the end date</div></div>
+    <div class="stop"><div class="bar" style="background:#EF4C3F"></div><div class="dot" style="background:#EF4C3F"></div><h3>Payment due</h3><p>Popup on each visit and a red banner. Stripe retries the card.</p><div class="when">14-day grace period</div></div>
+    <div class="stop"><div class="bar" style="background:#6B7078"></div><div class="dot" style="background:#6B7078"></div><h3>Paused or ended</h3><p>Projects hidden behind one screen. Saved views and notes kept 90 days.</p><div class="when">Until they pay or come back</div></div>
+  </div>
+  <p class="fork">Payment due starts from Active when a charge fails; paying in time returns the account to Active. Cancelled is the path a customer chooses.</p>
+  <nav class="nav" aria-label="Scenarios"><a href="#preview">Preview each state</a><a href="#slots">Slots change</a><a href="#payment">Payment failed</a><a href="#trial">Trial</a><a href="#cancel">Cancelled</a><a href="#price">Price change</a><a href="#upgrade">Upgrade hint</a><a href="#admin">Admin view</a></nav>
+</div></header>
+
+<section class="band pv" id="preview"><div class="wrap">
+  <div class="pvbar"><h2>Preview the app in each account state</h2>
+    <label for="pvState">Preview as <select id="pvState">
+      <option value="active">Active, nothing to tell</option>
+      <option value="trial">Trial, 10 days left</option>
+      <option value="tier">Active, renewal: a state changes slots</option>
+      <option value="tierOver">Active, renewal: no longer fits the plan</option>
+      <option value="price">Active, renewal: our price changes</option>
+      <option value="due" selected>Payment due (first visit)</option>
+      <option value="due2">Payment due (later visits)</option>
+      <option value="paused">Access paused after grace period</option>
+      <option value="ending">Cancelled, before the end date</option>
+      <option value="ended">Cancelled, after the end date</option>
+    </select></label></div>
+  <div class="levels" style="margin:0 0 16px">
+    <div class="lv" style="background:#F4F6F9;color:#1F2328;border-color:#DFE3E8"><b>Info</b>Something will change, nothing to do. Grey with an “i”; can be dismissed. Slot change that still fits, price change, trial, cancelled plan.</div>
+    <div class="lv" style="background:#FFF1CC;color:#5C3D00;border-color:#EBC15A"><b>Action needed</b>They must act before a date. Amber with a bar, a countdown and one button; stays until fixed. Slots no longer fit; last 3 days of a trial; last 7 days before a cancelled plan ends.</div>
+    <div class="lv" style="background:#FDECEA;color:#8C1D18;border-color:#F5C2BD"><b>Urgent</b>Access is at risk now. Red, plus a popup once per visit. Failed payment.</div>
+  </div>
+  <div class="pvgrid">
+    <div class="app"><div class="hdr"><span class="logo">VE</span><b>VE Leads</b><span class="sp"></span><span class="pill" id="pvPlan">Starter plan · 2 states</span><span class="av">VE</span></div><div id="pvBan"></div><div class="pvbody" id="pvBody"></div></div>
+    <div class="pvnote" id="pvNote"></div>
+  </div>
+</div></section>
+
+<section class="band scn" id="slots"><div class="wrap grid">
+  <div class="cap"><h2>A state's slot count changes at renewal</h2>
+    <p>Slots are recalculated each quarter from the last 3 months of projects. A customer keeps the slot count they bought until renewal; 30 days before, they're told what will change.</p>
+    <dl><dt>When</dt><dd>30 days before renewal, in the app and by email</dd><dt>Who</dt><dd>Customers with a state that moves tier</dd><dt>Dismiss</dt><dd>“Got it” hides the banner; the email is sent once</dd></dl></div>
+  <div class="shots">
+    <div><p class="lbl">In the app: still fits the plan (info)</p><div class="app"><div class="hdr"><span class="logo">VE</span><b>VE Leads</b><span class="sp"></span><span class="pill">Starter plan · 2 states</span><span class="av">CD</span></div>
+      <div class="ban inf"><span class="ico">i</span><span class="t"><b>For your renewal on Jan 4, 2027:</b> South Carolina got busier and moves from 1 to 2 slots. It still fits your plan, so there's nothing to do.</span><span class="btn gh">Got it</span></div>
+      <div class="body"><i class="w"></i><i></i><i></i><i class="w"></i><i class="m"></i></div></div></div>
+    <div class="two shots">
+      <div><p class="lbl">In the app: no longer fits (action needed)</p><div class="app"><div class="ban act"><span class="ico">!</span><span class="t"><b>Action needed before Jan 4, 2027:</b> Ohio moves from 2 to 3 slots. That's <b>1 slot more</b> than your plan has. Pick a bigger plan or change a state.</span><span class="days">25 days left</span><span class="btn">Fix my plan</span></div></div></div>
+      <div><p class="lbl">Email, 30 days before</p><div class="mail"><div class="mh"><b>Your VE Leads renewal: one state changes</b><br>To: chris@northwindcranes.com</div>
+        <div class="mb"><p>Hi Chris, your Starter plan renews on <b>Jan 4, 2027</b>.</p>
+          <table><tr><th>State</th><th>Now</th><th>From Jan 4</th></tr><tr><td>Florida</td><td>3 slots</td><td>3 slots</td></tr><tr><td>South Carolina</td><td>1 slot</td><td class="up">2 slots</td></tr></table>
+          <p>You'll use 5 of 5 slots, so nothing else changes. <span class="cta">Review my states</span></p></div></div></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band scn" id="payment"><div class="wrap grid">
+  <div class="cap"><h2>A payment fails</h2>
+    <p>Stripe retries the card automatically. Users keep full access for 14 days after the failed payment, with a popup on each visit and a red banner. After that, access pauses until they pay. Nothing is deleted.</p>
+    <dl><dt>Day 0</dt><dd>Charge fails, status Payment due, email sent</dd><dt>Days 3, 5, 7</dt><dd>Stripe retries the card</dd><dt>Day 10</dt><dd>Reminder email</dd><dt>Day 14</dt><dd>Access pauses</dd></dl></div>
+  <div class="shots">
+    <div><p class="lbl">Popup when a user opens the app (once per visit)</p><div class="app"><div class="hdr"><span class="logo">VE</span><b>VE Leads</b><span class="sp"></span><span class="pill">National plan · all states</span><span class="av">JK</span></div>
+      <div class="ban red"><span class="ico">!</span><span class="t"><b>Payment failed.</b> We couldn't charge your card for the Fabrikam Construction subscription. Update it by <b>Dec 15, 2026</b> (5 days) to keep access.</span><span class="btn">Update payment</span></div>
+      <div class="modal"><div class="dlg"><div class="dh">Payment due</div><div class="ic"><svg width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><rect x="1" y="1" width="18" height="14" rx="2" fill="none" stroke="#C9372C" stroke-width="2"/><rect x="1" y="5" width="18" height="3" fill="#C9372C"/></svg></div>
+        <h4>Your payment didn't go through</h4><p>We tried to charge your card on Dec 1, 2026 and it was declined. Update your card by Dec 15, 2026 and nothing changes. After that, access pauses until payment is made.</p>
+        <div class="df"><span>Not now</span><span class="cta">Update payment</span></div></div></div></div></div>
+    <div class="two shots">
+      <div><p class="lbl">Email on day 0</p><div class="mail"><div class="mh"><b>Action needed: your payment didn't go through</b><br>To: jo@fabrikam.com</div>
+        <div class="mb"><p>Hi Jo, the renewal charge of <b>$9,150</b> for Fabrikam Construction was declined on Dec 1.</p><p>We'll try again over the next week. To avoid an interruption, update your card by <b>Dec 15</b>.</p><p><span class="cta">Update payment</span></p></div></div></div>
+      <div><p class="lbl">After day 14: access paused</p><div class="app"><div class="block"><div class="box"><h4>Your access is paused</h4><p>We couldn't take payment for Fabrikam Construction, and the 14-day grace period ended on Dec 15, 2026. Your saved views and notes are kept.</p><span class="cta">Update payment</span></div></div></div></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band scn" id="trial"><div class="wrap grid">
+  <div class="cap"><h2>A trial is running out</h2><p>Trials get full access. The banner counts down; an email goes out 3 days before the end. If no card is added, access stops on the end date and the “ended” screen shows.</p>
+    <dl><dt>When</dt><dd>Whole trial; email at 3 days left</dd><dt>After</dt><dd>Card added → Active; no card → ended</dd></dl></div>
+  <div class="shots"><div><p class="lbl">In the app</p><div class="app"><div class="hdr"><span class="logo">VE</span><b>VE Leads</b><span class="sp"></span><span class="pill">Starter plan · 3 states</span><span class="av">MF</span></div>
+    <div class="ban inf"><span class="ico">i</span><span class="t">You're on a free trial until <b>Dec 20, 2026</b>. Add a card to keep your states after that.</span><span class="days">10 days left</span><span class="btn">Choose a plan</span></div>
+    <div class="body"><i class="w"></i><i></i><i></i><i class="w"></i><i class="m"></i></div></div></div></div>
+</div></section>
+
+<section class="band scn" id="cancel"><div class="wrap grid">
+  <div class="cap"><h2>A customer cancels</h2><p>Cancelling stops the next renewal, not access. Users keep everything until the end of the paid period, then see one screen with a way back. Their views and notes are kept for 90 days.</p>
+    <dl><dt>Until end date</dt><dd>Info banner; action needed in the last 7 days</dd><dt>After</dt><dd>“Subscription has ended” screen</dd><dt>Set by</dt><dd>The customer, or VE staff in admin</dd></dl></div>
+  <div class="shots two">
+    <div><p class="lbl">Before the end date</p><div class="app"><div class="ban inf"><span class="ico">i</span><span class="t">Your plan is cancelled and ends on <b>Dec 22, 2026</b>. You can keep using it until then.</span><span class="days">12 days left</span><span class="btn">Keep my plan</span></div><div class="body"><i class="w"></i><i></i><i></i><i class="w"></i><i class="m"></i></div></div></div>
+    <div><p class="lbl">After the end date</p><div class="app"><div class="block"><div class="box"><h4>Your subscription has ended</h4><p>Wingtip Steel's plan ended on Dec 22, 2026. Your saved views and notes are kept for 90 days if you come back.</p><span class="cta">Choose a plan</span></div></div></div></div>
+  </div>
+</div></section>
+
+<section class="band scn" id="price"><div class="wrap grid">
+  <div class="cap"><h2>Our prices change</h2><p>New customers pay the new price at once. Existing customers keep their price until renewal and get 30 days' notice of the new one. The admin page lists who is still on each old price, and when they move.</p></div>
+  <div class="shots two">
+    <div><p class="lbl">In the app, 30 days before renewal</p><div class="app"><div class="ban inf"><span class="ico">i</span><span class="t">From your renewal on <b>Jun 1, 2027</b>, your plan is $399 a month instead of $349 <span class="delta">+$50/mo</span>. Your states and users don't change.</span><span class="btn">See plans</span><span class="btn gh">Got it</span></div></div></div>
+    <div><p class="lbl">Email</p><div class="mail"><div class="mh"><b>Your VE Leads price from Jun 1, 2027</b><br>To: sam@contoso.com</div><div class="mb"><p>You've been on our launch price of <b>$349/month</b>. From your renewal on Jun 1, the Regional plan is <b>$399/month</b>. Your states and users don't change.</p></div></div></div>
+  </div>
+</div></section>
+
+<section class="band scn" id="upgrade"><div class="wrap grid">
+  <div class="cap"><h2>A state doesn't fit the plan</h2><p>On the plans page, adding a state past the plan's slots shows a message with a link. The link scrolls up to the plan cards and highlights the plan that fits.</p></div>
+  <div class="shots"><div><p class="lbl">Plans page</p><div class="app"><div class="cards"><div class="card"><b>Starter</b>$149/mo · 5 slots</div><div class="card hl"><b>Regional</b>$399/mo · 25 slots</div><div class="card"><b>National</b>$799/mo · all states</div></div>
+    <div class="toast">California needs 3 slots; you have 2 left. The Regional plan gives you 25 slots. <u>See Regional ↑</u></div></div></div></div>
+</div></section>
+
+<section class="band scn" id="admin"><div class="wrap grid">
+  <div class="cap"><h2>What VE staff see</h2><p>Changing a company's status shows what it means for its users before saving. Every change and payment lands in that company's history, with who did it.</p></div>
+  <div class="shots two">
+    <div><p class="lbl">Status picker with its effect</p><div class="app"><div class="sel"><span>Status</span><b>Cancelled ▾</b></div><div class="hint">Won't renew. Users keep access until the end date, with an amber “plan ends” banner. After that they see “Your subscription has ended”. Saved views and notes are kept for 90 days.</div></div></div>
+    <div><p class="lbl">Company history</p><div class="app"><ul class="tl">
+      <li class="bad">Payment failed: National, yearly (renewal) · $9,150<s>12/01/2026</s></li>
+      <li>Status Active → Payment due<s>12/01/2026 · by Stripe</s></li>
+      <li>Extra seats 2 → 4<s>06/14/2026 · by a VE owner</s></li>
+      <li class="ok">Paid: National, yearly · $7,990<s>12/15/2025</s></li>
+      <li>Signed up: National plan, yearly<s>12/15/2025 · by System</s></li></ul></div></div>
+  </div>
+</div></section>
+
+<script>
+{
+const S = {
+  active: {plan:"Regional plan · 6 states", ban:"", body:"list", note:"<b>No banner.</b> The account renews automatically. Messages only appear when something needs the customer's attention."},
+  trial: {plan:"Starter plan · 3 states", ban:`<div class="ban inf"><span class="ico">i</span><span class="t">You're on a free trial until <b>Dec 20, 2026</b>. Add a card to keep your states after that.</span><span class="days">10 days left</span><span class="btn">Choose a plan</span></div>`, body:"list", note:"<b>Info banner</b> for the whole trial, counting down; it becomes <b>action needed</b> in the last 3 days.<ul><li>Email at 3 days left</li><li>Card added → Active</li><li>No card → “Subscription has ended” screen</li></ul>"},
+  tier: {plan:"Starter plan · 2 states", ban:`<div class="ban inf"><span class="ico">i</span><span class="t"><b>For your renewal on Jan 4, 2027:</b> South Carolina got busier and moves from 1 to 2 slots. It still fits your plan, so there's nothing to do.</span><span class="btn gh">Got it</span></div>`, body:"list", note:"<b>Info banner, 30 days before renewal</b>, plus one email. “Got it” hides it. Until renewal the customer keeps the slot count they bought."},
+  tierOver: {plan:"Starter plan · 3 states", ban:`<div class="ban act"><span class="ico">!</span><span class="t"><b>Action needed before Jan 4, 2027:</b> Ohio moves from 2 to 3 slots. That's <b>1 slot more</b> than your plan has. Pick a bigger plan or change a state.</span><span class="days">25 days left</span><span class="btn">Fix my plan</span></div>`, body:"list", note:"<b>Action needed:</b> amber with a bar and countdown, and it can't be dismissed.<ul><li>To decide: what happens if they do nothing by renewal (move them up a plan, or drop the newest state)</li></ul>"},
+  price: {plan:"Regional plan · 6 states", ban:`<div class="ban inf"><span class="ico">i</span><span class="t">From your renewal on <b>Jun 1, 2027</b>, your plan is $399 a month instead of $349 <span class="delta">+$50/mo</span>. Your states and users don't change.</span><span class="btn">See plans</span><span class="btn gh">Got it</span></div>`, body:"list", note:"<b>Customers on an older price</b> get 30 days' notice and an email. New customers pay the new price straight away."},
+  due: {plan:"National plan · all states", ban:`<div class="ban red"><span class="ico">!</span><span class="t"><b>Payment failed.</b> We couldn't charge your card. Update it by <b>Dec 15, 2026</b> (5 days) to keep access.</span><span class="btn">Update payment</span></div>`, body:"popup", note:"<b>Popup on the first page view of each visit</b>, red banner on every page.<ul><li>Full access for 14 days after the failed payment</li><li>Stripe retries the card meanwhile</li><li>Emails on day 0 and day 10</li></ul>"},
+  due2: {plan:"National plan · all states", ban:`<div class="ban red"><span class="ico">!</span><span class="t"><b>Payment failed.</b> We couldn't charge your card. Update it by <b>Dec 15, 2026</b> (5 days) to keep access.</span><span class="btn">Update payment</span></div>`, body:"list", note:"<b>After “Not now”</b> the popup stays away for the rest of the visit; the red banner stays."},
+  paused: {plan:"National plan · all states", ban:"", body:`<div class="block" style="height:100%;min-height:230px"><div class="box"><h4>Your access is paused</h4><p>We couldn't take payment, and the 14-day grace period ended on Dec 15, 2026. Your saved views and notes are kept.</p><span class="cta">Update payment</span></div></div>`, note:"<b>Projects are hidden</b> behind one screen until they pay. Nothing is deleted; paying restores everything at once."},
+  ending: {plan:"Starter plan · 2 states", ban:`<div class="ban inf"><span class="ico">i</span><span class="t">Your plan is cancelled and ends on <b>Dec 22, 2026</b>. You can keep using it until then.</span><span class="days">12 days left</span><span class="btn">Keep my plan</span></div>`, body:"list", note:"<b>Cancelling stops the renewal, not access.</b> Info banner, then action needed in the last 7 days."},
+  ended: {plan:"Starter plan · 2 states", ban:"", body:`<div class="block" style="height:100%;min-height:230px"><div class="box"><h4>Your subscription has ended</h4><p>Your plan ended on Dec 22, 2026. Your saved views and notes are kept for 90 days if you come back.</p><span class="cta">Choose a plan</span></div></div>`, note:"<b>One screen with a way back.</b> After 90 days, saved views and notes are deleted."},
+};
+const list = `<div class="body" style="min-height:230px;align-content:start"><i class="w"></i><i></i><i></i><i class="w"></i><i class="m" style="height:110px"></i><i class="w"></i><i></i><i class="w"></i><i></i></div>`;
+const popup = `${list}<div class="modal"><div class="dlg"><div class="dh">Payment due</div><h4 style="margin-top:12px">Your payment didn't go through</h4><p>We tried to charge your card on Dec 1, 2026 and it was declined. Update your card by Dec 15, 2026 and nothing changes.</p><div class="df"><span>Not now</span><span class="cta">Update payment</span></div></div></div>`;
+const sel = document.getElementById("pvState");
+const draw = () => { const x = S[sel.value];
+  document.getElementById("pvPlan").textContent = x.plan;
+  document.getElementById("pvBan").innerHTML = x.ban;
+  document.getElementById("pvBody").innerHTML = x.body === "list" ? list : x.body === "popup" ? popup : x.body;
+  document.getElementById("pvNote").innerHTML = x.note; };
+sel.addEventListener("change", draw);
+draw();
+}
+</script>
+<footer class="band scn"><div class="wrap foot">Grace period, notice periods and how long data is kept are proposals to confirm with Kyle (see OPEN_QUESTIONS.md and PRICING_NOTES.md in the repo).</div></footer>
+</body>
+</html>

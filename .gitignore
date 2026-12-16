@@ -7,3 +7,24 @@
 # secrets, never commit
 .env
 *.pem
+
+# FAA data samples, not committed
+samples/
+
+# loader data (database, downloads, archives), never committed
+data/
+
+# admin lead file holds IDs, source and sponsor names: never committed
+ve-leads/leads_admin.json
+ve-leads/types_admin.json
+ve-leads/types_raw.json
+
+# built preview site (made by deploy/build_site.py)
+site/
+
+# QA database keys (see deploy/QA.md), never commit
+.env.qa
+
+# Python caches
+__pycache__/
+*.pyc

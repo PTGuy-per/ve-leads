@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VE Leads – Research</title>
+<link rel="icon" href="assets/ve-logo.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.min.js"></script>
+<script src="config.js?v=3"></script>
+<script src="pricing.js?v=13"></script>
+<script src="auth.js?v=9"></script>
+<style>
+:root{--bg:#F6F6F7;--panel:#fff;--ink:#1F2328;--muted:#6B7078;--line:#E6E7EA;--line2:#D5D8DC;--accent:#EF4C3F;--accent-text:#B3261E;--accent-soft:#FDECEA;--ok:#1E7B4B;--ok-soft:#E3F4EA;--thead:#F3F4F5;--hdr-line:#3A3F46;--chg:#FFF6DB;--chg-line:#E9C46A}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:13.5px/1.45 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:12px;padding:10px 20px;background:#1F2328;color:#fff;flex-wrap:wrap}
+header h1{font-size:17px;margin:0}
+header .tag{font-size:11px;font-weight:600;background:var(--accent);color:#fff;border-radius:999px;padding:2px 9px}
+header .who{margin-left:auto;color:#A9AEB5;font-size:12.5px}
+header a{color:#fff;text-decoration:none;font-size:13px;border:1px solid var(--hdr-line);border-radius:8px;padding:6px 12px}
+.inp{height:34px;border:1px solid var(--line2);border-radius:8px;padding:0 10px;background:#fff;font:inherit;color:inherit;min-width:0}
+textarea.inp{height:auto;padding:8px 10px;resize:vertical}
+.btn{height:32px;border:1px solid var(--line2);background:#fff;border-radius:8px;padding:0 12px;cursor:pointer;font:inherit;font-weight:500;white-space:nowrap;color:inherit}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.sm{height:26px;padding:0 8px;font-size:12px}
+.muted{color:var(--muted)}.small{font-size:12px}
+.gate{max-width:460px;margin:80px auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:26px;text-align:center}
+#app{flex:1;min-height:0;display:flex;flex-direction:column;padding:14px 20px 0;gap:12px}
+.top{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start}
+.intro{color:var(--muted);margin:0;max-width:640px;flex:1;min-width:280px}
+.vis{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:12.5px}
+.vis b{display:block;margin-bottom:6px}
+.vis label{display:inline-flex;align-items:center;gap:6px;margin-right:14px;cursor:pointer}
+.vis label.off{cursor:default;opacity:.7}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.count{margin-left:auto;color:var(--muted)}
+.split{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 460px;gap:12px;padding-bottom:16px}
+@media (max-width:1000px){.split{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.scroll{overflow:auto;flex:1;min-height:0}
+table{width:100%;border-collapse:collapse}
+th{background:var(--thead);text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0}
+td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:#FAFAFB}
+tbody tr.sel td{background:var(--accent-soft)}
+.tick{display:inline-block;font-size:11px;font-weight:600;border-radius:999px;padding:1px 8px;background:var(--ok-soft);color:var(--ok)}
+.chg{display:inline-block;font-size:11px;font-weight:600;border-radius:999px;padding:1px 8px;background:var(--chg);color:#7A5600}
+.pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;padding:8px 10px;border-top:1px solid var(--line)}
+/* detail panel */
+#detail{padding:14px 16px}
+#detail h2{font-size:16px;margin:0 0 2px}
+.links{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 12px}
+.links a{color:var(--accent-text);font-weight:600;font-size:12.5px;text-decoration:none}
+.facts{background:var(--thead);border-radius:10px;padding:10px 12px;font-size:12.5px;margin-bottom:14px}
+.facts div{margin:2px 0}
+.facts b{color:var(--muted);font-weight:600;display:inline-block;min-width:108px}
+.fld{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+.fld.changed{border-color:var(--chg-line);background:#FFFDF5}
+.fld .lab{display:flex;align-items:center;gap:8px;font-weight:600;margin-bottom:6px}
+.fld .lab .pill{font-size:10.5px;font-weight:600;border-radius:999px;padding:1px 7px;background:var(--thead);color:var(--muted)}
+.fld .lab .pill.on{background:var(--ok-soft);color:var(--ok)}
+.fld .row{display:flex;gap:6px}
+.fld .row .inp{flex:1}
+.fld .was{font-size:12px;color:var(--muted);margin-top:5px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.fld .src{margin-top:6px;width:100%;height:30px;font-size:12px}
+.hist{font-size:12px;color:var(--muted);border-top:1px solid var(--line);margin-top:14px;padding-top:10px}
+.hist div{margin:4px 0}
+.hist b{color:var(--ink);font-weight:600}
+.empty{padding:40px 20px;text-align:center;color:var(--muted)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1F2328;color:#fff;padding:9px 16px;border-radius:9px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <h1>VE Leads</h1><span class="tag">Research</span>
+  <span class="who" id="who"></span>
+  <span id="links"></span>
+</header>
+
+<div class="gate" id="gate" hidden>
+  <h2 style="margin:0 0 8px">This page is for researchers</h2>
+  <p class="muted" id="gateText"></p>
+  <p><a href="index.html" style="color:var(--accent-text)">Go to the lead finder</a></p>
+</div>
+
+<div id="app" hidden>
+  <div class="top">
+    <p class="intro">Pick a project, look it up, and correct or fill in its details. Each field starts with what the filing says (or our best guess); change it and save. Every change records who made it, when, the old value and your source link.</p>
+    <div class="vis" id="vis"></div>
+  </div>
+  <div class="bar">
+    <input class="inp" id="q" type="search" placeholder="Search project, city, company, sponsor…" style="flex:1;min-width:240px" aria-label="Search">
+    <select class="inp" id="st" aria-label="State"><option value="">All states</option></select>
+    <select class="inp" id="cat" aria-label="Category"><option value="">All categories</option></select>
+    <select class="inp" id="show" aria-label="Show">
+      <option value="todo">Not researched yet</option><option value="done">Researched</option><option value="changed">Has changes</option><option value="">All projects</option>
+    </select>
+    <select class="inp" id="sort" aria-label="Sort">
+      <option value="new">Newest filed</option><option value="old">Oldest filed</option><option value="upd">Recently updated</option><option value="name">Name A–Z</option>
+    </select>
+    <span class="count" id="count">Loading…</span>
+  </div>
+  <div class="split">
+    <div class="card">
+      <div class="scroll"><table><thead><tr><th>Project</th><th>Location</th><th>Filed</th><th>Company to show</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div>
+      <div class="pager"><button class="btn sm" id="prev">‹ Previous</button><span class="muted small" id="pg"></span><button class="btn sm" id="next">Next ›</button></div>
+    </div>
+    <div class="card"><div class="scroll" id="detail"><div class="empty">Pick a project on the left.</div></div></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// Wait for the shared data (team list) from the database first: pricing.js
+(async () => { await VE_DATA.ready();
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const toast = t => { $("toast").textContent = t; $("toast").classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => $("toast").classList.remove("on"), 2600); };
+window.toast = toast;
+const fmt = d => d ? new Date(String(d).slice(0, 10) + "T00:00:00").toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"}) : "";
+const fmtTime = t => t ? new Date(t).toLocaleString("en-US", {month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"}) : "";
+const PAGE = 50, sb = window.VE_SB;
+
+const ME = signedInUser(), ROLE = staffRoleOf(ME?.email);
+const CAN = ["owner", "admin", "researcher"].includes(ROLE), CAN_SWITCH = ROLE === "owner" || ROLE === "admin";
+if (!CAN) {
+  $("gate").hidden = false;
+  $("gateText").textContent = ME ? `${ME.email} isn't on the researcher list. An owner or admin can add you under Admin → Team & access.` : "Sign in first; this page is only for researchers.";
+  return;
+}
+$("app").hidden = false;
+$("who").textContent = `${ME.email} · ${{owner: "Owner", admin: "Admin", researcher: "Researcher"}[ROLE]}`;
+$("links").innerHTML = ROLE === "researcher" ? `<a href="contacts.html">Contact details</a> <a href="#" id="signout">Sign out</a>`
+  : `<a href="admin.html">Admin page</a> <a href="index.html">Lead finder</a>`;
+if ($("signout")) $("signout").onclick = e => { e.preventDefault(); VE_AUTH.signOut().then(() => location.href = "login.html"); };
+
+// ---------- data ----------
+let SITES = [], BYID = {}, FIELDS = [], RES = {}, sel = null, page = 0;   // RES[siteId][field] = {value, source_url, updated_by, updated_at}
+async function all(table, cols, order){   // first page with a count, then the rest in parallel
+  const q = () => order.split(",").reduce((x, c) => x.order(c), sb.from(table).select(cols, {count: "exact"}));
+  const first = await q().range(0, 999);
+  if (first.error) throw first.error;
+  const rest = []; for (let i = 1000; i < (first.count || 0); i += 1000) rest.push(q().range(i, i + 999));
+  const pages = await Promise.all(rest); for (const p of pages) if (p.error) throw p.error;
+  return first.data.concat(...pages.map(p => p.data));
+}
+// What each field shows before anyone researches it
+const DEFAULTS = {
+  end_date: d => ({value: d.end_date || "", why: d.end_date ? "Filing" : ""}),
+  company:  d => ({value: d.company_guess || "", why: d.company_guess_why || ""}),
+  address:  d => ({value: d.loc_orig || "", why: d.loc_orig ? "Filing" : ""}),
+};
+const defOf = (d, f) => (DEFAULTS[f] ? DEFAULTS[f](d) : {value: "", why: ""});
+const valOf = (d, f) => RES[d.id]?.[f] ? RES[d.id][f].value || "" : defOf(d, f).value;
+const isDone = d => RES[d.id]?.researched?.value === "yes";
+const changedFields = d => FIELDS.filter(f => RES[d.id]?.[f.field]).length;
+const lastUpd = d => Object.values(RES[d.id] || {}).reduce((m, r) => r.updated_at > m ? r.updated_at : m, "");
+
+try {
+  const [sites, admin, fields, res] = await Promise.all([
+    all("sites", "id,name,st,city,co,sub,end_date,category,staff_only,lat,lon", "id"),
+    all("site_admin", "id,asn,src_url,sponsors,representatives,loc_orig,prop_orig,sched,dur,name_orig,company_guess,company_guess_why", "id"),
+    sb.from("research_fields").select("*").order("sort"),
+    all("site_research", "site_id,field,value,source_url,updated_by,updated_at", "site_id,field")]);
+  if (fields.error) throw fields.error;
+  const A = Object.fromEntries(admin.map(a => [a.id, a]));
+  SITES = sites.map(s => ({...s, ...(A[s.id] || {}), name: (A[s.id] || {}).name_orig || s.name}));
+  BYID = Object.fromEntries(SITES.map(s => [s.id, s]));
+  FIELDS = fields.data;
+  for (const r of res) (RES[r.site_id] = RES[r.site_id] || {})[r.field] = r;
+} catch(e) {
+  console.error(e); $("count").textContent = "";
+  $("rows").innerHTML = `<tr><td colspan="5" class="muted">Couldn't load the projects: ${esc(e.message || e)}. If this is new, migration 0008 may not have run yet.</td></tr>`;
+  return;
+}
+$("st").innerHTML += [...new Set(SITES.map(d => d.st))].filter(Boolean).sort().map(s => `<option value="${s}">${STATE_NAMES[s] ? `${esc(STATE_NAMES[s])} (${s})` : s}</option>`).join("");
+$("cat").innerHTML += [...new Set(SITES.map(d => d.staff_only ? "Other (staff only)" : d.category))].filter(Boolean).sort().map(c => `<option>${esc(c)}</option>`).join("");
+
+// ---------- which fields customers see (owners and admins switch them on) ----------
+function drawVis(){
+  $("vis").innerHTML = `<b>Shown to customers</b>` + FIELDS.map(f => `<label class="${CAN_SWITCH ? "" : "off"}" title="${CAN_SWITCH ? "Customers see the researched value of this field in the lead finder" : "Only owners and admins can change this"}">
+    <input type="checkbox" data-vis="${f.field}" ${f.customer_visible ? "checked" : ""} ${CAN_SWITCH ? "" : "disabled"}>${esc(f.label)}</label>`).join("") +
+    `<div class="muted small" style="margin-top:4px">Off = staff only. Researched, notes and source links are never shown to customers.</div>`;
+  $("vis").querySelectorAll("[data-vis]").forEach(cb => cb.onchange = async () => {
+    const f = FIELDS.find(x => x.field === cb.dataset.vis), on = cb.checked;
+    if (on && !confirm(`Show “${f.label}” to customers?\n\nCustomers will see the researched value in the lead finder for every project that has one.`)) { cb.checked = false; return; }
+    const {error} = await sb.from("research_fields").update({customer_visible: on, changed_by: ME.email, changed_at: new Date().toISOString()}).eq("field", f.field);
+    if (error) { cb.checked = !on; toast("Couldn't change it: " + error.message); return; }
+    f.customer_visible = on; toast(`${f.label}: ${on ? "now shown to customers" : "staff only"}.`); if (sel) drawDetail();
+  });
+}
+
+// ---------- list ----------
+function list(){
+  const q = $("q").value.trim().toLowerCase(), st = $("st").value, cat = $("cat").value, show = $("show").value, sort = $("sort").value;
+  const L = SITES.filter(d => (!st || d.st === st) &&
+    (!cat || (d.staff_only ? "Other (staff only)" : d.category) === cat) &&
+    (!show || (show === "todo" ? !isDone(d) : show === "done" ? isDone(d) : changedFields(d) > 0)) &&
+    (!q || [d.name, d.city, d.co, d.st, valOf(d, "company"), valOf(d, "address"), ...(d.sponsors || []), ...(d.representatives || []), d.asn].join(" ").toLowerCase().includes(q)));
+  const by = {new: (a, b) => (b.sub || "").localeCompare(a.sub || ""), old: (a, b) => (a.sub || "9").localeCompare(b.sub || "9"),
+    upd: (a, b) => lastUpd(b).localeCompare(lastUpd(a)) || (b.sub || "").localeCompare(a.sub || ""), name: (a, b) => (a.name || "").localeCompare(b.name || "")}[sort];
+  return L.sort(by);
+}
+function draw(){
+  const L = list(), pages = Math.max(1, Math.ceil(L.length / PAGE)); page = Math.min(Math.max(0, page), pages - 1);
+  const done = SITES.filter(isDone).length;
+  $("count").textContent = `${L.length.toLocaleString()} shown · ${done.toLocaleString()} of ${SITES.length.toLocaleString()} researched`;
+  $("pg").textContent = `Page ${page + 1} of ${pages}`; $("prev").disabled = page === 0; $("next").disabled = page >= pages - 1;
+  $("rows").innerHTML = L.slice(page * PAGE, page * PAGE + PAGE).map(d => { const n = changedFields(d);
+    return `<tr data-id="${esc(d.id)}" class="${sel === d.id ? "sel" : ""}"><td><b>${esc(d.name)}</b>${d.staff_only ? `<div class="muted small">Other (staff only)</div>` : `<div class="muted small">${esc(d.category || "")}</div>`}</td>
+      <td>${esc(d.city || "")}${d.city ? ", " : ""}${esc(d.st || "")}</td>
+      <td class="muted" style="white-space:nowrap">${fmt(d.sub)}</td>
+      <td>${esc(valOf(d, "company")) || `<span class="muted">—</span>`}</td>
+      <td style="white-space:nowrap">${isDone(d) ? `<span class="tick">✓ Researched</span>` : ""} ${n ? `<span class="chg">${n} change${n > 1 ? "s" : ""}</span>` : ""}</td></tr>`; }).join("")
+    || `<tr><td colspan="5" class="muted" style="padding:20px">No projects match.</td></tr>`;
+}
+$("rows").addEventListener("click", e => { const tr = e.target.closest("tr[data-id]"); if (tr) open(tr.dataset.id); });
+["q", "st", "cat", "show", "sort"].forEach(id => $(id).addEventListener("input", () => { page = 0; draw(); }));
+$("prev").onclick = () => { page--; draw(); }; $("next").onclick = () => { page++; draw(); };
+
+// ---------- one project ----------
+async function open(id){
+  if (dirty() && !confirm("You have unsaved changes on this project. Leave without saving?")) return;
+  sel = id; draw(); drawDetail(); history.replaceState(null, "", "?id=" + encodeURIComponent(id));
+  const {data} = await sb.from("site_research_history").select("*").eq("site_id", id).order("at", {ascending: false}).limit(100);
+  if (sel === id) drawHistory(data || []);
+}
+const inputType = f => f === "end_date" ? "date" : "text";
+function drawDetail(){
+  const d = BYID[sel]; if (!d) return;
+  const google = "https://www.google.com/search?q=" + encodeURIComponent([d.name, d.city, d.st].filter(Boolean).join(" "));
+  const maps = d.lat != null ? `https://www.google.com/maps?q=${d.lat},${d.lon}` : "";
+  const fieldHtml = FIELDS.map(f => { const r = RES[d.id]?.[f.field], def = defOf(d, f.field), v = r ? r.value || "" : def.value;
+    const shown = f.field === "end_date" && v ? v : v;
+    return `<div class="fld ${r ? "changed" : ""}" data-f="${f.field}">
+      <div class="lab">${esc(f.label)} <span class="pill ${f.customer_visible ? "on" : ""}">${f.customer_visible ? "Customers see this" : "Staff only"}</span></div>
+      <div class="row"><input class="inp" type="${inputType(f.field)}" data-in="${f.field}" value="${esc(shown)}" aria-label="${esc(f.label)}"></div>
+      <div class="was">${r ? `<span>${def.why === "Filing" || !def.why ? "Filing" : "Our guess"}: ${esc(f.field === "end_date" ? fmt(def.value) : def.value) || "(empty)"}${def.why && def.why !== "Filing" ? ` <span class="muted">(${esc(def.why)})</span>` : ""}</span>
+        <button class="btn sm" data-reset="${f.field}" title="Remove the researched value and go back to this one">↺ Use this</button>`
+        : `<span>${def.why ? (def.why === "Filing" ? "From the filing" : `Our guess: ${esc(def.why)}`) : "Not in the filing"}</span>`}</div>
+      <input class="inp src" data-src="${f.field}" value="${esc(r?.source_url || "")}" placeholder="Source link (where you found it)" aria-label="Source link for ${esc(f.label)}">
+    </div>`; }).join("");
+  const facts = [["Filed", fmt(d.sub)], ["Location", [d.city, d.co ? d.co + " County" : "", d.st].filter(Boolean).join(", ")],
+    ["Sponsor", (d.sponsors || []).join("; ")], ["Representative", (d.representatives || []).join("; ")],
+    ["Address (filing)", d.loc_orig], ["Scope", d.prop_orig], ["Rough schedule", d.sched ? d.sched.split(" to ").map(fmt).join(" → ") : ""], ["Duration", d.dur]]
+    .filter(([, v]) => v).map(([k, v]) => `<div><b>${k}</b>${esc(v)}</div>`).join("");
+  $("detail").innerHTML = `<h2>${esc(d.name)}</h2><div class="muted small">${esc(d.staff_only ? "Other (staff only)" : d.category || "")}${d.asn ? ` · ${esc(d.asn)}` : ""}</div>
+    <div class="links"><a href="${google}" target="_blank" rel="noopener">Search Google ↗</a>${maps ? `<a href="${maps}" target="_blank" rel="noopener">Map ↗</a>` : ""}${d.src_url ? `<a href="${esc(d.src_url)}" target="_blank" rel="noopener">Open filing ↗</a>` : ""}</div>
+    <div class="facts">${facts}</div>
+    ${fieldHtml}
+    <div class="fld"><div class="lab">Notes <span class="pill">Staff only</span></div>
+      <textarea class="inp" data-in="notes" rows="3" style="width:100%" placeholder="What you found, who you spoke to…">${esc(RES[d.id]?.notes?.value || "")}</textarea></div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-in="researched" ${isDone(d) ? "checked" : ""}> Researched</label>
+      <span style="flex:1"></span><button class="btn" id="revert">Undo unsaved changes</button><button class="btn pri" id="saveBtn">Save</button></div>
+    <div class="hist" id="hist">Loading history…</div>`;
+  $("saveBtn").onclick = save; $("revert").onclick = () => drawDetail();
+  $("detail").querySelectorAll("[data-reset]").forEach(b => b.onclick = () => resetField(b.dataset.reset));
+  $("detail").querySelectorAll("[data-in],[data-src]").forEach(el => el.addEventListener("input", () => { $("saveBtn").textContent = dirty() ? "Save changes" : "Save"; }));
+}
+function drawHistory(rows){
+  const label = f => FIELDS.find(x => x.field === f)?.label || {researched: "Researched", notes: "Notes"}[f] || f;
+  const show = (f, v) => v == null ? "(original)" : v === "" ? "(empty)" : f === "end_date" ? fmt(v) : f === "researched" ? (v === "yes" ? "yes" : "no") : v;
+  $("hist").innerHTML = `<b>History</b>` + (rows.length ? rows.map(h => `<div>${fmtTime(h.at)} · ${esc(h.by_email || "")}<br><b>${esc(label(h.field))}</b>: ${esc(show(h.field, h.old_value))} → ${esc(show(h.field, h.new_value))}${h.source_url ? ` · <a href="${esc(h.source_url)}" target="_blank" rel="noopener" style="color:var(--accent-text)">source</a>` : ""}</div>`).join("")
+    : `<div>No changes yet. The values above come from the filing or our best guess.</div>`);
+}
+// What the form wants to save, compared with what's stored now
+function pending(){
+  const d = BYID[sel], out = []; if (!d) return out;
+  const get = k => $("detail").querySelector(`[data-in="${k}"]`), getSrc = k => $("detail").querySelector(`[data-src="${k}"]`);
+  for (const f of FIELDS) { const el = get(f.field); if (!el) continue;
+    const v = el.value.trim(), src = (getSrc(f.field)?.value || "").trim(), r = RES[d.id]?.[f.field], def = defOf(d, f.field).value || "";
+    if (r) { if (v !== (r.value || "") || src !== (r.source_url || "")) out.push({field: f.field, value: v, source_url: src || null}); }
+    else if (v !== def || src) out.push({field: f.field, value: v, source_url: src || null}); }
+  const notes = get("notes")?.value.trim() || "", nr = RES[d.id]?.notes;
+  if (notes !== (nr?.value || "")) out.push({field: "notes", value: notes, source_url: null, del: !notes});
+  const done = !!get("researched")?.checked;
+  if (done !== isDone(d)) out.push({field: "researched", value: "yes", source_url: null, del: !done});
+  return out;
+}
+const dirty = () => sel && $("saveBtn") ? pending().length > 0 : false;
+async function save(){
+  const d = BYID[sel], P = pending();
+  if (!P.length) { toast("Nothing to save."); return; }
+  for (const p of P) if (p.field === "end_date" && p.value && !/^\d{4}-\d{2}-\d{2}$/.test(p.value)) { toast("Use a full date for the end date."); return; }
+  $("saveBtn").disabled = true;
+  try {
+    for (const p of P) {
+      if (p.del) { const {error} = await sb.from("site_research").delete().eq("site_id", d.id).eq("field", p.field); if (error) throw error; if (RES[d.id]) delete RES[d.id][p.field]; continue; }
+      const {data, error} = await sb.from("site_research").upsert({site_id: d.id, field: p.field, value: p.value, source_url: p.source_url}).select().single();
+      if (error) throw error; (RES[d.id] = RES[d.id] || {})[p.field] = data;
+    }
+    toast(`Saved ${P.length} change${P.length > 1 ? "s" : ""}.`);
+  } catch(e) { console.error(e); toast("Couldn't save: " + (e.message || e)); }
+  draw(); drawDetail(); open(d.id);
+}
+async function resetField(f){
+  const d = BYID[sel], label = FIELDS.find(x => x.field === f)?.label || f;
+  if (!confirm(`Remove the researched ${label.toLowerCase()} and go back to the filing value or our guess? The change stays in the history.`)) return;
+  const {error} = await sb.from("site_research").delete().eq("site_id", d.id).eq("field", f);
+  if (error) { toast("Couldn't change it: " + error.message); return; }
+  if (RES[d.id]) delete RES[d.id][f]; toast(`${label}: back to the original.`); draw(); drawDetail(); open(d.id);
+}
+window.addEventListener("beforeunload", e => { if (dirty()) { e.preventDefault(); e.returnValue = ""; } });
+
+drawVis(); draw();
+const want = new URLSearchParams(location.search).get("id");
+if (want && BYID[want]) { $("show").value = ""; page = 0; draw(); open(want); }
+})();
+</script>
+</body>
+</html>

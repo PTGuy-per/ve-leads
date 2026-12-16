@@ -9,6 +9,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.min.js"></script>
+<script src="config.js?v=3"></script>
+<script src="pricing.js?v=13"></script>
+<script src="auth.js?v=9"></script>
 <style>
 html{color-scheme:light}
 /* Theme tokens. Defaults = "Clean white + coral"; the Theme picker overrides them (see THEMES in the script). */
@@ -40,6 +44,36 @@ header .spacer{flex:1}
 .pill{background:var(--hdr-ctl);color:var(--hdr-muted);border:1px solid var(--hdr-line);border-radius:999px;padding:4px 11px;font-size:12px;white-space:nowrap}
 .notice{background:var(--notice-bg);border-bottom:1px solid var(--notice-line);color:var(--notice-ink);padding:6px 20px;font-size:12px}
 .notice b{font-weight:700}
+.abanner{display:flex;align-items:center;gap:12px;padding:9px 20px;font-size:13px;border-bottom:1px solid;flex-wrap:wrap}
+.abanner .t{flex:1;min-width:220px}
+.abanner .t b{font-weight:700}
+.abanner a,.abanner button{font:inherit;font-weight:600;border-radius:8px;padding:5px 12px;cursor:pointer;text-decoration:none;white-space:nowrap}
+.abanner.red{background:#FDECEA;color:#8C1D18;border-color:#F5C2BD}
+.abanner.red a,.abanner.red button.pri{background:#C9372C;color:#fff;border:0}
+.abanner.amber{background:#FFF4D6;color:#6D4A00;border-color:#F1D48A}
+.abanner.amber a{background:#1F2328;color:#fff;border:0}
+.abanner.blue{background:#E5EDFF;color:#1B3F8F;border-color:#C5D5FB}
+.abanner.blue a{background:#1F4FBF;color:#fff;border:0}
+.abanner .ghost{background:none;border:1px solid currentColor;color:inherit;opacity:.8}
+/* three levels: info (calm, dismissible) · action (amber, stays, countdown) · urgent (red, payment) */
+.abanner .ico{width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;font-size:12px;font-weight:800;flex:none}
+.abanner.info{background:#F4F6F9;color:#1F2328;border-color:#DFE3E8}
+.abanner.info .ico{background:#5B6B7F;color:#fff}
+.abanner.info a{background:#fff;color:#1F2328;border:1px solid #C9CFD6}
+.abanner.action{background:#FFF1CC;color:#5C3D00;border-color:#EBC15A;box-shadow:inset 4px 0 0 #E0A21B}
+.abanner.action .ico{background:#E0A21B;color:#fff}
+.abanner.action a{background:#1F2328;color:#fff;border:0}
+.abanner.red .ico{background:#C9372C;color:#fff}
+.abanner .days{font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 8px;white-space:nowrap;background:rgba(0,0,0,.08)}
+.abanner.action .days{background:#E0A21B;color:#fff}
+.abanner .delta{font-weight:700;border-radius:6px;padding:1px 6px;white-space:nowrap}
+.abanner .delta.up{background:#FDE7D3;color:#8A3B00}
+.abanner .delta.down{background:#DDF3E6;color:#1E6B42}
+.blockscr{position:fixed;inset:0;z-index:45;background:rgba(246,246,247,.96);display:flex;align-items:center;justify-content:center;padding:16px}
+.blockscr .box{background:#fff;border:1px solid var(--line);border-radius:16px;max-width:460px;width:100%;padding:28px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.12)}
+.blockscr h2{margin:8px 0 6px;font-size:20px}
+.blockscr p{color:var(--muted);margin:0 0 16px}
+.blockscr a{display:inline-block;background:var(--accent);color:#fff;text-decoration:none;font-weight:600;border-radius:10px;padding:10px 18px}
 
 /* ---------- toolbar (Airbnb-style: search + Filters button + chips) ---------- */
 .toolbar{display:flex;gap:10px;align-items:center;padding:12px 20px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
@@ -105,6 +139,15 @@ header .spacer{flex:1}
 .pop label{display:flex;align-items:center;gap:8px;padding:6px;border-radius:8px;cursor:pointer}
 .pop label:hover{background:var(--thead)}
 .pop label.fixed{opacity:.5;cursor:default}
+#colList .crow{display:flex;align-items:center;gap:2px;border-radius:8px}
+#colList .crow label{flex:1;min-width:0}
+#colList .crow .grip{cursor:grab;color:var(--muted);padding:0 4px;font-size:14px;user-select:none}
+#colList .crow .mv{border:0;background:none;color:var(--muted);cursor:pointer;width:22px;height:24px;border-radius:6px;font-size:12px;padding:0}
+#colList .crow .mv:hover{background:var(--thead);color:var(--ink)}
+#colList .crow .mv:disabled{visibility:hidden}
+#colList .crow.dragging{opacity:.4}
+#colList .crow.over-top{box-shadow:inset 0 2px 0 var(--accent)}
+#colList .crow.over-bot{box-shadow:inset 0 -2px 0 var(--accent)}
 
 .inp{width:100%;height:42px;border:1px solid var(--line2);border-radius:10px;padding:0 12px;background:var(--panel)}
 .inp:focus{outline:2px solid var(--accent-soft);border-color:var(--ink)}
@@ -143,7 +186,14 @@ thead th.filtered{color:var(--ink)}
 .tier.paid{background:var(--accent-soft);color:var(--accent-text)}
 
 /* ---------- map ---------- */
-main{display:flex;flex-direction:column;flex:1;min-height:0;--split:45%}
+main{display:flex;flex-direction:column;flex:1;min-height:0;position:relative;--split:45%}
+#loading{position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--bg);color:var(--muted);font-size:14px;transition:opacity .25s}
+#loading.done{opacity:0;pointer-events:none}
+#loading .spin{width:38px;height:38px;border-radius:50%;border:3px solid var(--line2,#ddd);border-top-color:var(--accent);animation:veSpin .8s linear infinite}
+#loading.err .spin{display:none}
+#loading button{background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:9px 16px;font-weight:600;cursor:pointer}
+@keyframes veSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#loading .spin{animation-duration:2.4s}}
 #mapWrap{position:relative;flex:0 0 var(--split);background:var(--map-bg);overflow:hidden;min-height:0;min-width:0}
 #listPane{flex:1 1 0;display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--panel)}
 #tableWrap{min-width:0;min-height:0}
@@ -292,20 +342,22 @@ body.compact .badge{padding:1px 6px}
   <a class="brand" href="#" onclick="return false"><img src="assets/ve-logo.png" alt="Value Engineering logo"><h1>VE Leads</h1></a>
   <span class="sub">New building, high-rise, bridge &amp; road projects across the US</span>
   <!-- Placeholder: wording for the parent-company line is still TBD (see OPEN_QUESTIONS.md) -->
-  <span class="parent-tag" title="Placeholder – wording to be decided"><img src="assets/ve-logo.png" alt="">A <b>Value Engineering</b> company</span>
+  <span class="parent-tag"><img src="assets/ve-logo.png" alt="">by <b>Value Engineering</b></span>
   <span class="spacer"></span>
-  <label class="hctl" title="Prototype only: try the color schemes">Theme <select id="theme"></select></label>
-  <label class="hctl" title="Prototype only: switch to preview what a paying user sees. Real access control will come from sign-in on the server.">Preview as
+  <label class="hctl qa-only" title="Prototype only: try the color schemes">Theme <select id="theme"></select></label>
+  <label class="hctl qa-only" title="Prototype only: switch to preview what a paying user sees. Real access control will come from sign-in on the server.">Preview as
     <select id="plan"><option value="free">Free user</option><option value="paid">Paid user</option></select></label>
   <span class="pill" id="asOf" title="When the lead data was last refreshed">Loading…</span>
+  <a class="pill" id="myPlan" href="plans.html" style="text-decoration:none" title="Your plan and states">See plans</a>
   <div class="acct" id="acct"></div>
 </header>
-<div class="notice" id="notice"><span><b>Prototype.</b> Projects submitted to the FAA in the last 30 days. Click any field in the table to edit it; your changes are highlighted and saved in this browser. Sign-in, payments and the daily refresh come with the production build.</span><button id="noticeX" title="Hide" aria-label="Hide notice">×</button></div>
+<div id="acctBanners"></div>
+<div class="notice qa-only" id="notice"><span><b>Prototype.</b> Projects filed in the last 90 days. Click any field in the table to edit it; your changes are highlighted and saved in this browser. Sign-in, payments and the daily refresh come with the production build.</span><button id="noticeX" title="Hide" aria-label="Hide notice">×</button></div>
 <div class="toolbar">
-  <label class="search"><input type="search" id="q" placeholder="Search project, company, city, scope…" aria-label="Search">
+  <label class="search"><input type="search" id="q" placeholder="Search project, city, address, scope…" aria-label="Search">
     <span class="go" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span></label>
   <button class="btn" id="openFilters"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Filters <span class="dot" id="fCount" hidden></span></button>
-  <button class="btn" id="openViews" data-pop-anchor><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span id="viewLabel">Saved views</span></button>
+  <button class="btn" id="openViews" data-pop-anchor><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span id="viewLabel">Saved searches</span></button>
   <div class="chips" id="chips"></div>
   <span class="count" id="count"></span>
   <div class="tb-right">
@@ -328,19 +380,20 @@ body.compact .badge{padding:1px 6px}
     </div>
     <button class="btn" id="openCols"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></svg>Columns</button>
     <button class="btn" id="exportSel" disabled>Export selected</button>
-    <button class="btn primary" id="exportAll">Export to CRM (CSV)</button>
+    <button class="btn primary" id="exportAll">Export CSV</button>
   </div>
 </div>
 <div class="pop" id="colPop"><h5>Show columns <a id="colsAll">Show all</a></h5><div class="list" id="colList"></div>
-  <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);margin-top:6px;padding:8px 6px 2px"><span class="muted" style="font-size:11px">Drag headers to reorder</span><button class="linkbtn" id="resetCols">Reset columns</button></div></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);margin-top:6px;padding:8px 6px 2px"><span class="muted" style="font-size:11px">Drag rows or use ▲▼ to reorder</span><button class="linkbtn" id="resetCols">Reset columns</button></div></div>
 <div class="pop" id="thPop"></div>
 <div class="pop" id="viewPop" style="width:320px"></div>
 <div class="pop" id="acctPop" style="width:260px"></div>
 <main>
+  <div id="loading" role="status" aria-live="polite"><div class="spin"></div><div id="loadingMsg">Loading leads…</div></div>
   <div id="mapWrap">
     <svg id="map"></svg>
     <div id="zoomCtl"><button id="zin" title="Zoom in">+</button><button id="zout" title="Zoom out">−</button><button id="zreset" title="Reset" style="font-size:13px">⤢</button></div>
-    <div id="legend"><div class="lgHead"><button id="lgToggle" aria-expanded="true" title="Show or hide the project types"><span class="chev">▾</span>Project types<span class="dots" id="lgDots"></span></button><a id="allTypes">All</a></div><div id="lgItems"></div></div>
+    <div id="legend"><div class="lgHead"><button id="lgToggle" aria-expanded="true" title="Show or hide the categories"><span class="chev">▾</span><span id="lgTitle">Categories</span><span class="dots" id="lgDots"></span></button><a id="allTypes">All</a></div><div id="lgItems"></div></div>
     <div id="tip"></div>
     <div id="card"><button class="x" id="cardX" title="Close">×</button><div class="ttl" id="cardT"></div><div class="muted" id="cardS"></div><div class="links" id="cardL"></div></div>
   </div>
@@ -368,18 +421,16 @@ body.compact .badge{padding:1px 6px}
 <div class="overlay" id="filters"><div class="dialog" role="dialog" aria-label="Filters">
   <div class="dh"><button class="x" data-close aria-label="Close">×</button>Filters</div>
   <div class="db">
-    <div class="fsec"><h4>Submitted to the FAA</h4><p class="sub">How recently the project was filed.</p>
-      <input type="hidden" id="since" value="30">
-      <div class="seg" id="sinceSeg"><button data-v="7">Last 7 days</button><button data-v="14">Last 14 days</button><button data-v="30" class="on">Last 30 days</button></div></div>
-    <div class="fsec"><h4>Project type <a id="allTypes2">Select all</a></h4><p class="sub">Pin colors on the map match these.</p><div class="tchips" id="fTypes"></div></div>
-    <div class="fsec"><h4>Company category <a id="allCats">Select all</a></h4><p class="sub">Who filed the notice.</p><div class="tchips" id="lgCats"></div></div>
+    <div class="fsec"><h4>Filed</h4><p class="sub">How recently the project was filed.</p>
+      <input type="hidden" id="since" value="90">
+      <div class="seg" id="sinceSeg"><button data-v="30">Last 30 days</button><button data-v="60">Last 60 days</button><button data-v="90" class="on">Last 90 days</button></div></div>
+    <div class="fsec"><h4><span id="fTypesTitle">Category</span> <a id="allTypes2">Select all</a></h4><p class="sub">Pin colors on the map match these.</p><div class="tchips" id="fTypes"></div></div>
     <div class="fsec"><h4>Data source <a id="allSrcs">Select all</a></h4><p class="sub">Where the lead came from. More sources are coming.</p><div class="tchips" id="fSrc"></div></div>
     <div class="fsec"><h4>Location &amp; status</h4><p class="sub">&nbsp;</p>
       <div class="grid2">
         <div class="fld"><label for="state">State</label><select id="state"><option value="">All states</option></select></div>
-        <div class="fld"><label for="status">FAA status</label><select id="status"><option value="">All FAA statuses</option></select></div>
+        <div class="fld"><label for="status">Project status</label><select id="status"><option value="">All statuses</option></select></div>
       </div></div>
-    <div class="fsec"><label class="toggle"><span><h4 style="margin:0">Has a company name</h4><span class="muted" style="font-size:12px">Only show leads where we know who filed it.</span></span><input type="checkbox" id="hasContact"></label></div>
   </div>
   <div class="df"><button class="linkbtn" id="clearAll">Clear all</button><button class="btn primary sq" id="showN" data-close>Show projects</button></div>
 </div></div>
@@ -387,21 +438,28 @@ body.compact .badge{padding:1px 6px}
 <!-- Upgrade dialog (placeholder until payments exist) -->
 <div class="overlay" id="upgrade"><div class="dialog" style="width:min(460px,100%)" role="dialog" aria-label="Upgrade">
   <div class="dh"><button class="x" data-close aria-label="Close">×</button>Paid plan</div>
-  <div class="upsell"><div class="ic">🔒</div><h3 id="upTitle">Unlock contacts and exports</h3>
-    <p class="muted" id="upText">Exporting to your CRM is part of the paid plan.</p>
-    <ul><li>Contact name, phone and email for every lead</li><li>Export to Salesforce, HubSpot or CSV</li><li>New FAA filings every day</li></ul></div>
+  <div class="upsell"><div class="ic">🔒</div><h3 id="upTitle">Unlock exports</h3>
+    <p class="muted" id="upText">Exporting leads (CSV, opens in Excel) is part of the paid plan.</p>
+    <ul><li>Every project site in the states you choose</li><li>Export to Salesforce, HubSpot or CSV</li><li>New projects as soon as they're filed</li></ul></div>
   <div class="df"><button class="linkbtn" data-close>Not now</button><button class="btn primary sq" id="upCta">See plans</button></div>
 </div></div>
 
-<!-- Log in (placeholder: no real sign-in yet) -->
+<!-- Log in: email a code (Supabase Auth, see auth.js). Only invited people can sign in. -->
 <div class="overlay" id="login"><div class="dialog" style="width:min(420px,100%)" role="dialog" aria-label="Log in">
-  <div class="dh"><button class="x" data-close aria-label="Close">×</button>Log in or sign up</div>
-  <form class="db" id="loginForm" style="padding:20px 24px" autocomplete="off">
+  <div class="dh"><button class="x" data-close aria-label="Close">×</button>Log in</div>
+  <form class="db" id="loginForm" style="padding:20px 24px" autocomplete="on">
     <h3 style="margin:0 0 14px;font-size:20px">Welcome to VE Leads</h3>
-    <div class="fld" style="margin-bottom:10px"><label for="lgEmail">Email</label><input id="lgEmail" type="email" required placeholder="name@company.com" class="inp"></div>
-    <div class="fld" style="margin-bottom:6px"><label for="lgPass">Password</label><input id="lgPass" type="password" placeholder="••••••••" class="inp"></div>
-    <p class="muted" style="font-size:11px;margin:4px 0 14px">Prototype: there is no real sign-in yet. Any email works, and the password is not stored or sent anywhere.</p>
-    <button class="btn primary sq" style="width:100%;justify-content:center;height:44px" type="submit">Continue</button>
+    <div id="lgStep1">
+      <div class="fld" style="margin-bottom:10px"><label for="lgEmail">Email</label><input id="lgEmail" type="email" autocomplete="email" required placeholder="name@company.com" class="inp"></div>
+      <p class="muted" style="font-size:12px;margin:4px 0 14px">We'll email you a sign-in code. No password needed.</p>
+    </div>
+    <div id="lgStep2" hidden>
+      <p style="font-size:14px;margin:0 0 10px">We sent a code to <b id="lgSentTo"></b>. Enter it below, or click the link in the email.</p>
+      <div class="fld" style="margin-bottom:6px"><label for="lgCode">Code</label><input id="lgCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456" class="inp" style="letter-spacing:4px;font-size:18px"></div>
+      <p class="muted" style="font-size:12px;margin:4px 0 14px">Not there? Check spam, or <a href="#" id="lgResend" class="earth">send a new code</a> · <a href="#" id="lgBack" class="earth">use another email</a></p>
+    </div>
+    <p id="lgMsg" style="font-size:13px;color:#c62828;margin:0 0 10px" hidden></p>
+    <button class="btn primary sq" id="lgGo" style="width:100%;justify-content:center;height:44px" type="submit">Email me a code</button>
     <p class="muted" style="text-align:center;font-size:12px;margin:14px 0 4px">Trouble signing in? <a href="mailto:support@ve.com" class="earth">Contact us</a></p>
   </form>
 </div></div>
@@ -426,15 +484,19 @@ body.compact .badge{padding:1px 6px}
 
 <div id="toast"></div>
 <div id="cellTip" role="tooltip"></div>
-<div id="lockTip"><b>🔒 Pay to see</b> contact name, phone &amp; email</div>
 <div class="overlay" id="modal"><div class="dialog" style="padding:18px">
-  <h3 style="margin:0 0 6px">CSV copied for your CRM</h3>
+  <h3 style="margin:0 0 6px">CSV ready</h3>
   <p class="muted" style="margin:0 0 10px">Paste into a .csv file and import into Salesforce or HubSpot as companies/accounts.</p>
   <textarea id="csvBox" readonly></textarea>
   <div style="text-align:right;margin-top:10px"><button class="btn sq" id="closeModal">Close</button></div>
 </div></div>
 
 <script>
+// Wait for the shared data (pricing, companies, team) from the database first: pricing.js
+(async () => { await VE_DATA.ready();
+window.toast = toast;   // so failed saves can show a message
+// Prototype controls (theme picker, "Preview as", the prototype notice) show on QA only
+if (window.VE_CONFIG?.env !== "qa") document.querySelectorAll(".qa-only").forEach(el => el.style.display = "none");
 const $ = id => document.getElementById(id);
 // Project types shown in the UI. All crane permit types roll up into "Building".
 const TYPES = {
@@ -450,28 +512,137 @@ const TYPES = {
   "BRIDGE":                {label:"Bridge",                       color:"#d81b60"},
   "ROAD":                  {label:"Road",                         color:"#ef6c00"},
 };
-const PROJECT_OF = t => t.startsWith("CRANE") ? "BUILDING" : t.startsWith("BRIDGE") ? "BRIDGE" : t.startsWith("TRAVERSE_WAY") ? "ROAD" : t;
-const FILER_CLS = {"General Contractor":"gc","Owner / Developer":"own","Engineer / Consultant":"eng","Trade Contractor":"trade"};
-const hasCo = d => d.c1 && d.c1 !== "Unknown";
+let PROJECT_OF = t => t.startsWith("CRANE") ? "BUILDING" : t.startsWith("BRIDGE") ? "BRIDGE" : t.startsWith("TRAVERSE_WAY") ? "ROAD" : t;
+// Lead files from the loader carry Kyle's project types and groups ("kinds"); the type list and
+// colors are built from them, and each lead's type is already one of these keys.
+const GROUP_ORDER = ["Commercial", "Heavy Civil", "Infrastructure", "Renewables", "Oil & Gas", "Other"];
+const KIND_COLORS = {
+  BUILDING:"#1e88e5", HIGH_RISE:"#0d2c7a", CRANE:"#5c6bc0", MOBILE_EQUIPMENT:"#8d6e63", TOWER_CRANE:"#3949ab",
+  MOBILE_CRANE:"#7986cb", PARKING_STRUCTURE:"#9ccc65", COMMERCIAL_BLDG:"#00acc1", MULTI_PURPOSE:"#26a69a",
+  MULTI_UNIT:"#43a047", FIXED_CRANE:"#283593", STADIUM:"#f9a825", POWER_PLANT:"#455a64", ROAD:"#ef6c00",
+  BRIDGE:"#d81b60", RAILROAD:"#6d4c41", WIND_TURBINE:"#00897b", SOLAR_FARM:"#fbc02d", OTHER:"#9e9e9e",
+  // customers get categories only (no project type): one color each
+  COMMERCIAL:"#1e88e5", HEAVY_CIVIL:"#ef6c00", RENEWABLES:"#00897b" };
+const CAT_COLORS = {Commercial:"#1e88e5", "Heavy Civil":"#ef6c00", Renewables:"#00897b", Infrastructure:"#8e24aa", "Oil & Gas":"#6d4c41", Other:"#9e9e9e"};
+function useKinds(kinds){
+  for (const k of Object.keys(TYPES)) delete TYPES[k];
+  const gi = g => g === "Other" ? 999 : (GROUP_ORDER.indexOf(g) + 1 || 500);   // new categories go before Other
+  const order = Object.entries(kinds).sort((a, b) => gi(a[1][0]) - gi(b[1][0]));
+  // a type added on the admin page gets a steady color from its name
+  const hue = k => `hsl(${[...k].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7)},55%,45%)`;
+  // The map shows categories only, for everyone: every type takes its category's color
+  for (const [k, [group, label]] of order) TYPES[k] = {label, group, color: CAT_COLORS[group] || hue(group)};
+  typeOn.clear(); Object.keys(TYPES).forEach(k => typeOn.add(k));   // all types on (the old type names are gone)
+  PROJECT_OF = t => t;
+}
 let PAGE = 20;                           // rows per page: 20 / 50 / 100, saved in this browser
 try { const p = +localStorage.getItem("vePageSize"); if ([20,50,100].includes(p)) PAGE = p; } catch(e){}
 // Both links open with a pin dropped on the exact site coordinates
 const EARTH = d => `https://earth.google.com/web/search/${d.lat},${d.lon}`;
 const SAT = d => `https://www.google.com/maps/place/${d.lat},${d.lon}/@${d.lat},${d.lon},300m/data=!3m1!1e3`;
-// FAA OE/AAA public case lookup by Aeronautical Study Number (see External Web Services Guide §7.2)
-const FAA = d => `https://oeaaa.faa.gov/oeaaa/services/case/${encodeURIComponent(d.asn)}`;
-const telLink = p => p ? ` <a class="earth" href="tel:${esc(String(p).replace(/[^\d+]/g,""))}" title="Call">📞</a>` : "";
-const mailLink = e => e && /@/.test(e) ? ` <a class="earth" href="mailto:${esc(e)}" title="Email">✉️</a>` : "";
+// Leads come from the database (Supabase). The database decides what each person may read:
+// customers get only their plan's states and never staff-only sites; VE staff get everything,
+// plus the staff details (IDs, source, original wording, real project types) from site_admin.
+// The download is kept in this browser (Cache Storage) until the weekly data changes.
+const SITE_COLS = "id,sub,end_date,name,type,types,notice,dur,sched,lat,lon,st,co,city,loc,prop,agl,score,category,staff_only";
+const ADMIN_COLS = "id,asn,asns,n,src,src_url,region,raw_status,sponsors,representatives,name_orig,loc_orig,prop_orig,codes,kind,kinds,sched,dur,company_guess";
+// Researched fields (Research page): staff see them all; customers only the ones switched on for customers
+const RFIELDS = VE_CACHE.researchFields || [];
+const custField = f => !!RFIELDS.find(x => x.field === f)?.customer_visible;
+async function loadResearch(staff){
+  const fields = staff ? ["end_date", "company", "address"] : RFIELDS.filter(f => f.customer_visible).map(f => f.field);
+  if (!fields.length || !RFIELDS.length) return {};
+  const out = {};
+  for (let from = 0; ; from += 1000) {
+    const {data, error} = await VE_SB.from("site_research").select("site_id,field,value").in("field", fields).order("site_id").order("field").range(from, from + 999);
+    if (error) { console.error("Loading research failed", error); return out; }
+    for (const r of data) (out[r.site_id] = out[r.site_id] || {})[r.field] = r.value || "";
+    if (data.length < 1000) return out;
+  }
+}
+function withResearch(d, R, staff, a){
+  const r = R[d.id] || {}, done = Object.keys(r);
+  if ("end_date" in r) d.end = r.end_date;
+  d.company = "company" in r ? r.company : staff ? (a?.company_guess || "") : "";
+  d.address = "address" in r ? r.address : staff ? (a?.loc_orig || "") : "";
+  if (done.length) d.researched = done;
+  return d;
+}
+const LEAD_CACHE = "ve-leads-data";
+async function sbAll(table, cols){
+  const sb = window.VE_SB, step = 1000;
+  const first = await sb.from(table).select(cols, {count: "exact"}).order("id").range(0, step - 1);
+  if (first.error) throw first.error;
+  const total = first.count || 0, rest = [];
+  for (let i = step; i < total; i += step) rest.push(sb.from(table).select(cols).order("id").range(i, i + step - 1));
+  const pages = await Promise.all(rest);
+  for (const p of pages) if (p.error) throw p.error;
+  return first.data.concat(...pages.map(p => p.data));
+}
+async function cachedRows(key, load){
+  try {
+    const c = await caches.open(LEAD_CACHE), hit = await c.match(key);
+    if (hit) return await hit.json();
+    const rows = await load();
+    for (const k of await c.keys()) await c.delete(k);   // keep only the current week's copy
+    await c.put(key, new Response(JSON.stringify(rows), {headers: {"Content-Type": "application/json"}}));
+    return rows;
+  } catch(e) { if (e && e.message && !/cache/i.test(e.message)) throw e; return load(); }
+}
+async function loadLeadFile(){
+  if (!window.VE_SB) throw new Error("Sign-in isn't available");
+  const metaRes = await VE_SB.from("lead_meta").select("key,value");
+  if (metaRes.error) throw metaRes.error;
+  const META = Object.fromEntries(metaRes.data.map(r => [r.key, r.value]));
+  const cm = META.customer || {}, am = META.admin;
+  const staff = REAL_ADMIN && !!am;
+  const key = `/leads/${encodeURIComponent(ME0?.email || "")}/${staff ? "staff" : "cust"}/${encodeURIComponent(cm.generated_at || cm.updated || "")}`;
+  const data = await cachedRows(key, async () => {
+    const [sites, admin] = await Promise.all([sbAll("sites", SITE_COLS), staff ? sbAll("site_admin", ADMIN_COLS) : []]);
+    return {sites, admin};
+  });
+  const A = new Map(data.admin.map(a => [a.id, a]));
+  const base = s => ({id: s.id, sub: s.sub, end: s.end_date, name: s.name, type: s.type, types: s.types, notice: s.notice,
+    dur: s.dur, sched: s.sched, lat: s.lat, lon: s.lon, st: s.st, co: s.co, city: s.city, loc: s.loc, prop: s.prop,
+    agl: s.agl, score: s.score, group: s.category});
+  let leads;
+  const R = await loadResearch(IS_ADMIN && staff);
+  if (IS_ADMIN && staff) {   // staff view: original wording, real project types, source details
+    leads = data.sites.map(s => { const a = A.get(s.id) || {};
+      return {...base(s), name: a.name_orig ?? s.name, loc: a.loc_orig ?? s.loc, prop: a.prop_orig ?? s.prop,
+        sched: a.sched ?? s.sched, dur: a.dur ?? s.dur,
+        type: a.kind || s.type, types: a.kinds && a.kinds.length ? a.kinds : s.types,
+        asn: a.asn, asns: a.asns, n: a.n, src: a.src, srcUrl: a.src_url, region: a.region, status: a.raw_status,
+        sponsors: a.sponsors, representatives: a.representatives, codes: a.codes}; })
+      .map(d => withResearch(d, R, true, A.get(d.id)));
+    return {updated: am.updated || cm.updated, kinds: am.kinds, leads};
+  }
+  // customers, and staff previewing as a customer: never the staff-only sites
+  leads = data.sites.filter(s => !s.staff_only).map(base).map(d => withResearch(d, R, false));
+  return {updated: cm.updated, kinds: cm.kinds, leads};
+}
+// Source record lookup by filing ID (admins only; see loader/RUNBOOK.md)
+const SRC_LINK = d => d.srcUrl || "#";   // the admin file carries the link; the customer file has none
 // ---------- paywall (prototype) ----------
-// Contact names, phones and emails are hidden until the user pays. While locked, the real
-// values are never written into the page: a blurred dummy is shown instead.
-// Production must also keep them out of the data sent to the browser (see OPEN_QUESTIONS.md).
+// No contact or company details are shown (decided 2026-12-10): only the site.
+// The paid plan currently only unlocks export. Plans by state come later (OPEN_QUESTIONS #9).
 let PAID = false;
+// The customer's plan (chosen on plans.html). With a state-based plan, only those states are shown.
+const PRICING = loadPricing();
+// Signed-in user → their company (by user list or email domain). Its plan decides the states shown.
+const ME0 = signedInUser(), REAL_ADMIN = !!adminRole(ME0?.email);
+if (!REAL_ADMIN && isContactEditor(ME0?.email)) location.replace("contacts.html");   // contact editors only see the contact page
+// Admins can preview the app as a customer: ?preview=<state> or ?previewCo=<company id>
+const QS = new URLSearchParams(location.search);
+const PREVIEW = REAL_ADMIN && (QS.get("preview") || QS.get("previewCo")) ? {key: QS.get("preview"), co: QS.get("previewCo")} : null;
+const MY_CO = PREVIEW ? (PREVIEW.co ? loadCompanies().find(c => c.id === PREVIEW.co) : previewCompany(PREVIEW.key, PRICING)) : ME0 ? companyForEmail(ME0.email) : null;
+const IS_ADMIN = REAL_ADMIN && !PREVIEW;   // Team & access members see internal columns such as Source (not while previewing)
+const SUB = MY_CO ? {plan: MY_CO.plan, states: MY_CO.states} : loadSub();
+const MY_PLAN = SUB && PRICING.plans.find(p => p.id === SUB.plan);
+const MY_STATES = MY_PLAN && MY_PLAN.slots != null && SUB.states?.length ? new Set(SUB.states) : null;
 try { PAID = localStorage.getItem("vePlan") === "paid"; } catch(e){}
-const PII_FIELDS = ["c1n","c1p","c1e","c2n","c2p","c2e"];
-const DUMMY = {c1n:"Jordan Smith", c2n:"Alex Morgan", c1p:"+1-555-010-2030", c2p:"+1-555-010-4050", c1e:"jordan@company.com", c2e:"alex@company.com"};
-const locked = f => `<span class="lockwrap" data-lock="1"><span class="blurred" aria-hidden="true">${DUMMY[f]}</span><span class="lockico">🔒</span></span>`;
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const endOf = d => d.end || (d.sched || "").split(" to ")[1] || "";
 const fmtDate = d => { if(!d) return ""; const [y,m,dd]=d.split("-"); return `${m}/${dd}/${y}`; };
 
 let ALL = [], VIEW = [], page = 0, selectedId = null;
@@ -480,7 +651,6 @@ const srcOn = new Set();          // sources switched on in Filters
 const colFilt = {};               // header-menu filters: {colKey: {text:"…"} or {vals:[…]}}
 const typeOn = new Set(Object.keys(TYPES));
 const picked = new Set();
-let catOn;
 const notes = {};
 let notesStore = null; // {save(id,text)}
 let asOf = null;
@@ -527,7 +697,7 @@ function drawPins() {
   gPins.selectAll("g.pin.sel").raise();
 }
 function showTip(e,d){
-  tip.innerHTML = `<b>${esc(d.name)}</b><span class="t">${esc(TYPES[d.type]?.label||d.type)} · ${esc(d.city)}, ${esc(d.st)}</span><br>${hasCo(d)?esc(d.c1):'<span class="t">Company unknown</span>'}<br><span class="t">Estimated start date: ${fmtDate(d.sub)}</span>`;
+  tip.innerHTML = `<b>${esc(d.name)}</b><span class="t">${esc(TYPES[d.type]?.label||d.type)} · ${esc(d.city)}, ${esc(d.st)}</span><br><span class="t">Estimated start date: ${fmtDate(d.sub)}${endOf(d) ? ` · end: ${fmtDate(endOf(d))}` : ""}</span>`;
   tip.style.display="block"; moveTip(e);
 }
 function moveTip(e){
@@ -554,33 +724,36 @@ function drawLegend(){
   const counts = {};
   filtered(false, true).forEach(d => counts[d.type] = (counts[d.type]||0) + 1);
   const box = document.getElementById("lgItems");
-  box.innerHTML = Object.entries(TYPES).map(([k,t]) =>
-    `<label class="lg ${typeOn.has(k)?'':'off'}"><input type="checkbox" data-t="${k}" ${typeOn.has(k)?'checked':''}><span class="sw" style="background:${t.color}"></span>${t.label}<span class="n">${counts[k]||0}</span></label>`).join("");
-  box.querySelectorAll("input").forEach(i => i.onchange = () => { i.checked ? typeOn.add(i.dataset.t) : typeOn.delete(i.dataset.t); refresh(); });
+  // Map legend: categories only (for staff too). Ticking a category turns all its types on or off.
+  const cats = [];
+  Object.entries(TYPES).forEach(([k, t]) => {
+    const g = t.group || t.label; let c = cats.find(x => x.g === g);
+    if (!c) cats.push(c = {g, color: t.color, keys: [], n: 0});
+    c.keys.push(k); c.n += counts[k] || 0;
+  });
+  const shown = cats.filter(c => c.n || c.keys.some(k => ALL.some(d => d.type === k)));
+  box.innerHTML = shown.map((c, i) => { const on = c.keys.some(k => typeOn.has(k));
+    return `<label class="lg ${on?'':'off'}"><input type="checkbox" data-c="${i}" ${on?'checked':''}><span class="sw" style="background:${c.color}"></span>${esc(c.g)}<span class="n">${c.n}</span></label>`; }).join("");
+  box.querySelectorAll("input").forEach(i => i.onchange = () => { shown[+i.dataset.c].keys.forEach(k => i.checked ? typeOn.add(k) : typeOn.delete(k)); refresh(); });
   // when the legend is collapsed, a few color dots hint at what the pins mean
-  $("lgDots").innerHTML = Object.entries(TYPES).filter(([k]) => typeOn.has(k) && counts[k]).slice(0, 6).map(([,t]) => `<i style="background:${t.color}"></i>`).join("");
+  $("lgDots").innerHTML = shown.filter(c => c.n && c.keys.some(k => typeOn.has(k))).slice(0, 6).map(c => `<i style="background:${c.color}"></i>`).join("");
   // Filters dialog: project type chips (same state as the map legend)
   const ft = $("fTypes");
-  ft.innerHTML = Object.entries(TYPES).map(([k,t]) =>
-    `<label class="tchip ${typeOn.has(k)?'on':''}"><input type="checkbox" data-t="${k}" ${typeOn.has(k)?'checked':''}><span class="sw" style="background:${t.color}"></span>${esc(t.label)}<span class="n">${counts[k]||0}</span></label>`).join("");
+  const chip = ([k,t]) => `<label class="tchip ${typeOn.has(k)?'on':''}"><input type="checkbox" data-t="${k}" ${typeOn.has(k)?'checked':''}><span class="sw" style="background:${t.color}"></span>${esc(t.label)}<span class="n">${counts[k]||0}</span></label>`;
+  const present = Object.entries(TYPES).filter(([k]) => ALL.some(d => d.type === k));
+  const groups = [...new Set(present.map(([,t]) => t.group || ""))];
+  const flat = present.every(([,t]) => t.label === t.group);   // customers: categories only, no headings
+  ft.innerHTML = !flat && (groups.length > 1 || groups[0])
+    ? groups.map(g => `<div class="tgroup" style="width:100%;font-size:11.5px;font-weight:600;color:var(--muted);margin:6px 0 2px">${esc(g)}</div>` + present.filter(([,t]) => (t.group||"") === g).map(chip).join("")).join("")
+    : present.map(chip).join("");
   ft.querySelectorAll("input").forEach(i => i.onchange = () => { i.checked ? typeOn.add(i.dataset.t) : typeOn.delete(i.dataset.t); refresh(); });
-  const cc = {};
-  filtered(true, false).forEach(d => cc[d.filer] = (cc[d.filer]||0) + 1);
-  const cb = $("lgCats");
-  cb.innerHTML = FILERS.map(f =>
-    `<label class="tchip ${catOn.has(f)?'on':''}"><input type="checkbox" data-c="${f}" ${catOn.has(f)?'checked':''}><span class="badge ${FILER_CLS[f]||''}">${f}</span><span class="n">${cc[f]||0}</span></label>`).join("");
-  cb.querySelectorAll("input").forEach(i => i.onchange = () => { i.checked ? catOn.add(i.dataset.c) : catOn.delete(i.dataset.c); refresh(); });
   const sc = {};
-  filtered(true, true, false).forEach(d => sc[d.src] = (sc[d.src]||0) + 1);
+  filtered(true, false).forEach(d => sc[d.src] = (sc[d.src]||0) + 1);
   $("fSrc").innerHTML = ALL_SRCS.map(s =>
     `<label class="tchip ${srcOn.has(s)?'on':''}"><input type="checkbox" data-s="${esc(s)}" ${srcOn.has(s)?'checked':''}>${esc(s)}<span class="n">${sc[s]||0}</span></label>`).join("");
   $("fSrc").querySelectorAll("input").forEach(i => i.onchange = () => { i.checked ? srcOn.add(i.dataset.s) : srcOn.delete(i.dataset.s); refresh(); });
 }
 document.addEventListener("click", e => { if (e.target.id === "cardX") { $("card").style.display = "none"; selectedId = null; renderTable(); drawPins(); } });
-document.getElementById("allCats").onclick = () => {
-  if (catOn.size === FILERS.length) catOn.clear(); else FILERS.forEach(f=>catOn.add(f));
-  refresh();
-};
 const toggleAllTypes = () => {
   if (typeOn.size === Object.keys(TYPES).length) typeOn.clear(); else Object.keys(TYPES).forEach(t=>typeOn.add(t));
   refresh();
@@ -589,18 +762,16 @@ document.getElementById("allTypes").onclick = toggleAllTypes;
 document.getElementById("allTypes2").onclick = toggleAllTypes;
 
 // ---------- filters dialog, active-filter chips ----------
-const DEF_SINCE = "30";
+const DEF_SINCE = "90";   // users see projects submitted in the last 90 days
 function activeFilters(){
   const f = [];
   const since = $("since").value;
   if (since !== DEF_SINCE) f.push({label:`Last ${since} days`, clear:() => setSince(DEF_SINCE)});
   if ($("state").value) f.push({label:`State: ${$("state").value}`, clear:() => $("state").value = ""});
-  if ($("status").value) f.push({label:`FAA status: ${$("status").value}`, clear:() => $("status").value = ""});
+  if ($("status").value) f.push({label:`Status: ${$("status").value}`, clear:() => $("status").value = ""});
   if (srcOn.size < ALL_SRCS.length) f.push({label: srcOn.size === 1 ? `Source: ${[...srcOn][0]}` : `${srcOn.size} of ${ALL_SRCS.length} sources`, clear:() => ALL_SRCS.forEach(s => srcOn.add(s))});
-  if ($("hasContact").checked) f.push({label:"Has company name", clear:() => $("hasContact").checked = false});
   const nT = Object.keys(TYPES).length;
-  if (typeOn.size < nT) f.push({label: typeOn.size === 1 ? TYPES[[...typeOn][0]].label : `${typeOn.size} of ${nT} project types`, clear:() => Object.keys(TYPES).forEach(t => typeOn.add(t))});
-  if (catOn.size < FILERS.length) f.push({label: catOn.size === 1 ? [...catOn][0] : `${catOn.size} of ${FILERS.length} categories`, clear:() => FILERS.forEach(c => catOn.add(c))});
+  if (typeOn.size < nT) f.push({label: typeOn.size === 1 ? TYPES[[...typeOn][0]].label : `${typeOn.size} of ${nT} ${IS_ADMIN ? "project types" : "categories"}`, clear:() => Object.keys(TYPES).forEach(t => typeOn.add(t))});
   for (const [k, cf] of Object.entries(colFilt)) {
     if (CF[k]?.paid && !PAID) continue;
     const lbl = COLMAP[k]?.label || k;
@@ -623,8 +794,8 @@ function setSince(v){
 }
 $("sinceSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; setSince(b.dataset.v); refresh(); });
 $("clearAll").onclick = () => {
-  setSince(DEF_SINCE); ["state","status"].forEach(id => $(id).value = ""); $("hasContact").checked = false;
-  Object.keys(TYPES).forEach(t => typeOn.add(t)); FILERS.forEach(c => catOn.add(c)); ALL_SRCS.forEach(s => srcOn.add(s));
+  setSince(DEF_SINCE); ["state","status"].forEach(id => $(id).value = "");
+  Object.keys(TYPES).forEach(t => typeOn.add(t)); ALL_SRCS.forEach(s => srcOn.add(s));
   for (const k in colFilt) delete colFilt[k]; buildHeader(); refresh();
 };
 const openDlg = id => $(id).classList.add("open");
@@ -635,32 +806,30 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") { document.q
 $("openFilters").onclick = () => openDlg("filters");
 
 // ---------- filtering ----------
-function filtered(useType = true, useCat = true, useSrc = true){
+function filtered(useType = true, useSrc = true){
   const q = $("q").value.trim().toLowerCase();
-  const st = $("state").value, since = +$("since").value, hc = $("hasContact").checked;
+  const st = $("state").value, since = +$("since").value;
   const stat = $("status").value;
-  // per-column filters from the header menus (contact columns only count for paid users)
+  // per-column filters from the header menus
   const cfs = Object.entries(colFilt).filter(([k]) => CF[k] && !(CF[k].paid && !PAID)).map(([k, cf]) =>
     cf.text != null ? (t => d => String(CF[k].get(d) ?? "").toLowerCase().includes(t))(cf.text.toLowerCase())
                     : (s => d => s.has(String(CF[k].get(d) ?? "")))(new Set(cf.vals)));
   const cutoff = asOf ? new Date(new Date(asOf).getTime() - since*864e5).toISOString().slice(0,10) : "";
   return ALL.filter(d =>
     (!useType || typeOn.has(d.type)) &&
-    (!st || d.st === st) && (!useCat || catOn.has(d.filer)) && (!hc || hasCo(d)) &&
+    (!st || d.st === st) && (!MY_STATES || MY_STATES.has(d.st)) &&
     (!cutoff || d.sub >= cutoff) &&
-    (!useSrc || srcOn.has(d.src)) && (!stat || (d.status || "Not yet available") === stat) &&
+    (!useSrc || srcOn.has(d.src)) && (!stat || statusLabel(d.status) === stat) &&
     (!q || d._s.includes(q)) && cfs.every(f => f(d)));
 }
 let colSort = null; // {k, dir}
 const durDays = d => { if (!d.dur || /^(Permanent|n\/a)/i.test(d.dur)) return null; const m = /(\d+) mo/.exec(d.dur), dd = /(\d+) days/.exec(d.dur); return (m?+m[1]*30:0) + (dd?+dd[1]:0); };
 const COLVAL = {
   sub: d => d.sub, name: d => d.name.toLowerCase(), type: d => TYPES[d.type]?.label || d.type,
-  filer: d => d.filer === "Unknown" ? "" : d.filer, c1: d => hasCo(d) ? d.c1.toLowerCase() : "", c2: d => d.c2 && d.c2 !== "Unknown" ? d.c2.toLowerCase() : "",
-  // contact fields sort as empty while locked, so row order can't leak them
-  c1n: d => PAID ? (d.c1n||"").toLowerCase() : "", c1p: d => PAID ? d.c1p || "" : "", c1e: d => PAID ? (d.c1e||"").toLowerCase() : "",
-  c2n: d => PAID ? (d.c2n||"").toLowerCase() : "", c2p: d => PAID ? d.c2p || "" : "", c2e: d => PAID ? (d.c2e||"").toLowerCase() : "",
-  status: d => d.status || "", src: d => d.src || "",
+  end: endOf,
+  status: d => statusLabel(d.status), src: d => d.src || "", group: d => d.group || "",
   sched: d => d.sched || "", dur: durDays, loc: d => d.lat, st: d => d.st, co: d => (d.co||"").toLowerCase(),
+  company: d => (d.company||"").toLowerCase(), address: d => (d.address||"").toLowerCase(),
   desc: d => (d.prop || d.loc || "").toLowerCase(), notes: d => (notes[d.id]||"").toLowerCase(),
 };
 function sortView(){
@@ -672,10 +841,10 @@ function sortView(){
       return (x < y ? -1 : x > y ? 1 : 0) * dir || b.score - a.score; });
     return;
   }
-  if (colSort && colSort.k === "num" && colSort.dir < 0) { VIEW.sort((a,b)=> (hasCo(b)?1:0)-(hasCo(a)?1:0) || b.score-a.score); VIEW.reverse(); return; }
+  if (colSort && colSort.k === "num" && colSort.dir < 0) { VIEW.sort((a,b)=> b.score-a.score); VIEW.reverse(); return; }
   const s = $("sort").value === "col" ? "rank" : $("sort").value;
   const by = {
-    rank:(a,b)=> (hasCo(b)?1:0)-(hasCo(a)?1:0) || b.score-a.score,
+    rank:(a,b)=> b.score-a.score,
     new:(a,b)=> b.sub.localeCompare(a.sub),
     start:(a,b)=> (a.sched||"9").localeCompare(b.sched||"9"),
     height:(a,b)=> b.agl-a.agl,
@@ -691,8 +860,6 @@ function refresh(keepPage){
 
 // ---------- table ----------
 const none = t => `<span class="none">${t}</span>`;
-const FILERS = ["General Contractor","Owner / Developer","Engineer / Consultant","Trade Contractor","Unknown"];
-catOn = new Set(FILERS);
 const edits = {};          // {leadId: {field: value}}
 let editStore = null;
 const isEd = (d,f) => !!(d._orig && f in d._orig);
@@ -707,7 +874,7 @@ function parseField(f, raw){
   if (f === "sched") { if (!t) return ""; const parts = t.split(/\s*(?:→|->|\bto\b)\s*/); return parts.length === 2 ? `${toISO(parts[0])} to ${toISO(parts[1])}` : t; }
   return t;
 }
-function searchText(d){ return [d.name,d.asn,d.src,d.status,d.c1,d.c2,...(PAID?[d.c1n,d.c1e,d.c2n,d.c2e]:[]),d.city,d.st,d.co,d.loc,d.prop,TYPES[d.type]?.label].join(" ").toLowerCase(); }
+function searchText(d){ return [d.name,...(IS_ADMIN ? [d.asn,d.src,d.status] : []),statusLabel(d.status),d.city,d.st,d.co,d.loc,d.prop,d.company,d.address,TYPES[d.type]?.label].join(" ").toLowerCase(); }
 function applyEdit(d, f, v){
   d._orig = d._orig || {};
   if (!(f in d._orig)) d._orig[f] = d[f];
@@ -757,28 +924,31 @@ function applyAllEdits(){ for (const [id, fs] of Object.entries(edits)) { const 
 // ---------- columns: order, width, drag to move, drag edge to resize ----------
 const COLS = [
   {k:"num",   label:"#",                              w:50,  cls:"nowrap muted", cell:(d,c)=>`<span style="font-variant-numeric:tabular-nums">${c.n}</span>`},
-  {k:"sub",   label:"Estimated Start Date",           w:165, cls:"nowrap", cell:d=>ed(d,"sub",fmtDate(d.sub))},
-  {k:"name",  label:"Project Name",                   w:240, cell:d=>`<b>${ed(d,"name",d.name)}</b><div class="muted">${ed(d,"city",d.city,"City")}</div>${d.asn?`<a class="earth" style="font-size:11px" href="${FAA(d)}" target="_blank" rel="noopener" title="FAA case record">ASN ${esc(d.asn)}</a>`:""}${d.notice?`<div class="muted" style="font-size:11px">${esc(d.notice)}</div>`:""}`},
+  {k:"sub",   label:"Estimated Start Date",           w:165, cls:"nowrap", tip:"The date the project was filed, used as an estimate of when work starts. For a site with several filings, the earliest one.", cell:d=>ed(d,"sub",fmtDate(d.sub))},
+  {k:"end",   label:"Estimated End Date",             w:160, cls:"nowrap", tip:"The end of the work schedule in the filing, when one is given. For a site with several filings, the latest one.", cell:d=>endOf(d) ? fmtDate(endOf(d)) : none("Not given")},
+  {k:"name",  label:"Project Name",                   w:240, cell:d=>`<b>${ed(d,"name",d.name)}</b><div class="muted">${ed(d,"city",d.city,"City")}</div>${IS_ADMIN && d.asn?`<a class="earth" style="font-size:11px" href="${SRC_LINK(d)}" target="_blank" rel="noopener" title="Source record (admins only)">ID ${esc(d.asn)}</a>`:""}${IS_ADMIN?` <a class="earth" style="font-size:11px" href="research.html?id=${encodeURIComponent(d.id)}" title="Look up and correct this project (Research page)">Research</a>`:""}${d.notice?`<div class="muted" style="font-size:11px">${esc(d.notice)}</div>`:""}`},
   {k:"type",  label:"Project Type",                   w:200, cell:(d,c)=>`<span class="typeTag"><span class="sw" style="background:${c.t.color}"></span>${c.typeSel}</span>${c.types}`},
-  {k:"status",label:"FAA Status",                     w:170, cell:d=>d.status ? `<span class="badge">${esc(d.status)}</span>` : none("Not yet available")},
+  {k:"group", label:"Category",                       w:130, cls:"nowrap", cell:d=>esc(d.group || TYPES[d.type]?.group || "")},
+  {k:"status",label:"Project Status",                 w:170, tip:STATUS_GROUPS.map(g => `${g.label}: ${g.tip}`).join(" "), cell:d=>d.status ? `<span class="badge" title="${esc((STATUS_GROUPS.find(g => g.label === statusLabel(d.status)) || {}).tip || "")}${IS_ADMIN ? ` Source wording: ${esc(d.status)}` : ""}">${esc(statusLabel(d.status))}</span>` : none("Not yet available")},
   {k:"src",   label:"Source",                         w:120, cls:"nowrap", cell:d=>`<span class="badge">${esc(d.src)}</span>`},
-  {k:"filer", label:"Company Category",               w:180, cell:(d,c)=>c.filerSel},
-  {k:"c1",    label:"Main Contact Company Name",      w:230, cell:d=>ed(d,"c1",d.c1,"Add company")},
-  {k:"c1n",   label:"Main Contact Name",              w:170, cell:d=>PAID ? ed(d,"c1n",d.c1n,"Add name") : locked("c1n")},
-  {k:"c1p",   label:"Main Contact Phone #",           w:150, cls:"nowrap", cell:d=>PAID ? ed(d,"c1p",d.c1p,"Add phone")+telLink(d.c1p) : locked("c1p")},
-  {k:"c1e",   label:"Main Contact Email",             w:210, cell:d=>PAID ? ed(d,"c1e",d.c1e,"Add email")+mailLink(d.c1e) : locked("c1e")},
-  {k:"c2",    label:"Second Contact Company Name",    w:240, cell:d=>ed(d,"c2",d.c2,"Add company")},
-  {k:"c2n",   label:"Second Contact Name",            w:170, cell:d=>PAID ? ed(d,"c2n",d.c2n,"Add name") : locked("c2n")},
-  {k:"c2p",   label:"Second Contact Phone #",         w:150, cls:"nowrap", cell:d=>PAID ? ed(d,"c2p",d.c2p,"Add phone")+telLink(d.c2p) : locked("c2p")},
-  {k:"c2e",   label:"Second Contact Email",           w:210, cell:d=>PAID ? ed(d,"c2e",d.c2e,"Add email")+mailLink(d.c2e) : locked("c2e")},
   {k:"sched", label:"Rough Schedule",                 w:200, cls:"nowrap", cell:d=>ed(d,"sched", d.sched ? d.sched.split(" to ").map(fmtDate).join(" → ") : "", "n/a")},
   {k:"dur",   label:"Rough Schedule Duration",        w:190, cls:"nowrap", cell:d=>ed(d,"dur",d.dur)},
   {k:"loc",   label:"Location",                       w:160, cls:"nowrap", cell:d=>`<button class="maplink" data-map="${esc(d.id)}">📍 View on map</button><br><a class="earth" href="${EARTH(d)}" target="_blank" rel="noopener">🌍 Google Earth</a><div class="muted">${d.lat.toFixed(4)}, ${d.lon.toFixed(4)}</div>`},
   {k:"st",    label:"State",                          w:70,  cell:d=>ed(d,"st",d.st)},
   {k:"co",    label:"County",                         w:130, cell:d=>ed(d,"co",d.co)},
+  {k:"company", label:"Company",                       w:200, tip:"The company behind the project, as researched by VE (staff also see our best guess until it's researched).", cell:d=>esc(d.company || "")},
+  {k:"address", label:"Address",                       w:220, tip:"The site address, as researched by VE.", cell:d=>esc(d.address || "")},
   {k:"desc",  label:"Project Description",            w:340, cell:d=>`<div class="desc"><b>Location:</b> ${ed(d,"loc",d.loc,"Add location")}<br><b>Scope:</b> ${ed(d,"prop",d.prop,"Add scope")}</div>`},
   {k:"notes", label:"Notes",                          w:250, cell:d=>`<textarea class="note" data-id="${esc(d.id)}" placeholder="Add a note…">${esc(notes[d.id]||"")}</textarea><div class="saved" data-saved="${esc(d.id)}"></div>`},
 ];
+COLS.splice(COLS.findIndex(c => c.k === "notes"), 1);   // Notes: off for everyone for now (OPEN_QUESTIONS #49)
+if (!IS_ADMIN) COLS.splice(COLS.findIndex(c => c.k === "src"), 1);   // Source is internal: admins only
+if (!IS_ADMIN) COLS.splice(COLS.findIndex(c => c.k === "status"), 1);   // Status: staff only for now (OPEN_QUESTIONS #22)
+if (!IS_ADMIN) COLS.splice(COLS.findIndex(c => c.k === "type"), 1);   // Project type: staff only (it hints at the source); customers see Category
+// Rough schedule, its duration and the project description (location + scope): staff only for now (2026-12-17)
+if (!IS_ADMIN) ["sched", "dur", "desc"].forEach(k => COLS.splice(COLS.findIndex(c => c.k === k), 1));
+// Company and Address: staff always; customers once the field is switched on (Research page)
+if (!IS_ADMIN) ["company", "address"].filter(k => !custField(k)).forEach(k => COLS.splice(COLS.findIndex(c => c.k === k), 1));
 const COLMAP = Object.fromEntries(COLS.map(c => [c.k, c]));
 const SEL_W = 36;
 let colOrder = COLS.map(c => c.k), colW = Object.fromEntries(COLS.map(c => [c.k, c.w]));
@@ -787,18 +957,21 @@ const FIXED_COLS = ["name"];           // always shown
 const vis = () => colOrder.filter(k => !hiddenCols.has(k));
 (function loadCols(){
   try {
-    const v = JSON.parse(localStorage.getItem("veCols") || "null"); if (!v) return;
+    // Saved to the person's account (pricing.js savePrefs); this browser's older copy is moved over once
+    let v = loadPrefs("cols");
+    if (!v) { v = JSON.parse(localStorage.getItem("veCols") || "null"); if (v) savePrefs("cols", v); }
+    if (!v) return;
     if (Array.isArray(v.order)) { const ok = v.order.filter(k => COLMAP[k]); colOrder = [...ok, ...COLS.map(c=>c.k).filter(k => !ok.includes(k))]; }
     if (v.widths) for (const [k,w] of Object.entries(v.widths)) if (COLMAP[k] && w >= 40) colW[k] = w;
     if (Array.isArray(v.hidden)) hiddenCols = new Set(v.hidden.filter(k => COLMAP[k] && !FIXED_COLS.includes(k)));
   } catch(e){}
 })();
-function saveCols(){ try { localStorage.setItem("veCols", JSON.stringify({order: colOrder, widths: colW, hidden: [...hiddenCols]})); } catch(e){} }
+function saveCols(){ savePrefs("cols", {order: colOrder, widths: colW, hidden: [...hiddenCols]}); }
 function tableWidth(){ return SEL_W + vis().reduce((s,k) => s + colW[k], 0); }
 function buildHeader(){
   $("cg").innerHTML = `<col style="width:${SEL_W}px">` + vis().map(k => `<col data-k="${k}" style="width:${colW[k]}px">`).join("");
   $("hdr").innerHTML = `<th><input type="checkbox" id="chkAll" class="rowchk" title="Select page"></th>` +
-    vis().map(k => `<th data-k="${k}" draggable="true" class="${isColFiltered(k)?'filtered':''}" title="Click to sort · ▾ for sort and filter options · drag to move">${esc(COLMAP[k].label)}${CF[k] || COLVAL[k] ? `<button class="thm" data-menu="${k}" title="Sort and filter" aria-label="Sort and filter ${esc(COLMAP[k].label)}">${isColFiltered(k)?"⏷":"▾"}</button>` : ""}<span class="rz" data-rz="${k}" title="Drag to resize · double-click to reset"></span></th>`).join("");
+    vis().map(k => `<th data-k="${k}" draggable="true" class="${isColFiltered(k)?'filtered':''}" title="${COLMAP[k].tip ? esc(COLMAP[k].tip) + "\n\n" : ""}Click to sort · ▾ for sort and filter options · drag to move">${esc(COLMAP[k].label)}${CF[k] || COLVAL[k] ? `<button class="thm" data-menu="${k}" title="Sort and filter" aria-label="Sort and filter ${esc(COLMAP[k].label)}">${isColFiltered(k)?"⏷":"▾"}</button>` : ""}<span class="rz" data-rz="${k}" title="Drag to resize · double-click to reset"></span></th>`).join("");
   document.querySelector("#tableWrap table").style.width = tableWidth() + "px";
   $("chkAll").onchange = e => { VIEW.slice(page*PAGE, page*PAGE+PAGE).forEach(d => e.target.checked ? picked.add(d.id) : picked.delete(d.id)); renderTable(); updSel(); };
 }
@@ -852,9 +1025,34 @@ $("resetCols").onclick = () => { colOrder = COLS.map(c => c.k); colW = Object.fr
 
 // ---------- Columns menu: pick which columns show (saved in this browser) ----------
 function drawColList(){
-  $("colList").innerHTML = colOrder.map(k => { const fixed = FIXED_COLS.includes(k);
-    return `<label class="${fixed?'fixed':''}"><input type="checkbox" data-col="${k}" ${hiddenCols.has(k)?'':'checked'} ${fixed?'disabled':''} style="accent-color:var(--ink)">${esc(COLMAP[k].label === "#" ? "# (row number)" : COLMAP[k].label)}</label>`; }).join("");
+  $("colList").innerHTML = colOrder.map((k, i) => { const fixed = FIXED_COLS.includes(k), name = COLMAP[k].label === "#" ? "# (row number)" : COLMAP[k].label;
+    return `<div class="crow" draggable="true" data-k="${k}"><span class="grip" title="Drag to reorder">⋮⋮</span>` +
+      `<label class="${fixed?'fixed':''}"><input type="checkbox" data-col="${k}" ${hiddenCols.has(k)?'':'checked'} ${fixed?'disabled':''} style="accent-color:var(--ink)">${esc(name)}</label>` +
+      `<button class="mv" data-mv="-1" data-k="${k}" title="Move up" aria-label="Move ${esc(name)} up" ${i===0?'disabled':''}>▲</button>` +
+      `<button class="mv" data-mv="1" data-k="${k}" title="Move down" aria-label="Move ${esc(name)} down" ${i===colOrder.length-1?'disabled':''}>▼</button></div>`; }).join("");
 }
+// Reorder from the Columns list: ▲/▼ buttons, or drag a row (the table headers can still be dragged too)
+function moveCol(k, to){
+  const from = colOrder.indexOf(k); if (from < 0 || to < 0 || to >= colOrder.length || to === from) return;
+  colOrder.splice(from, 1); colOrder.splice(to, 0, k);
+  saveCols(); buildHeader(); renderTable(); drawColList();
+}
+$("colList").addEventListener("click", e => {
+  const b = e.target.closest("[data-mv]"); if (!b) return;
+  e.preventDefault(); e.stopPropagation(); const k = b.dataset.k; moveCol(k, colOrder.indexOf(k) + +b.dataset.mv);
+  const again = document.querySelector(`#colList [data-mv="${b.dataset.mv}"][data-k="${k}"]`); if (again && !again.disabled) again.focus();
+});
+let colDrag = null;
+$("colList").addEventListener("dragstart", e => { const r = e.target.closest(".crow"); if (!r) return;
+  colDrag = r.dataset.k; r.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", colDrag); });
+$("colList").addEventListener("dragover", e => { const r = e.target.closest(".crow"); if (!r || !colDrag) return; e.preventDefault();
+  document.querySelectorAll("#colList .crow").forEach(x => x.classList.remove("over-top","over-bot"));
+  const b = r.getBoundingClientRect(); r.classList.add(e.clientY < b.top + b.height/2 ? "over-top" : "over-bot"); });
+$("colList").addEventListener("drop", e => { const r = e.target.closest(".crow"); if (!r || !colDrag) return; e.preventDefault();
+  const b = r.getBoundingClientRect(), after = e.clientY >= b.top + b.height/2, k = colDrag; colDrag = null;
+  const rest = colOrder.filter(x => x !== k), to = rest.indexOf(r.dataset.k) + (after ? 1 : 0);
+  colOrder = rest; colOrder.splice(to, 0, k); saveCols(); buildHeader(); renderTable(); drawColList(); });
+$("colList").addEventListener("dragend", () => { colDrag = null; drawColList(); });
 $("colList").addEventListener("change", e => {
   const i = e.target.closest("[data-col]"); if (!i) return;
   i.checked ? hiddenCols.delete(i.dataset.col) : hiddenCols.add(i.dataset.col);
@@ -876,8 +1074,7 @@ function renderTable(){
     const others = [...new Set(d.types.map(PROJECT_OF))].filter(x => x !== d.type && !isEd(d,"type"));
     const types = others.length ? `<div class="muted">+ ${others.map(x=>TYPES[x]?.label||x).join(", ")}</div>` : "";
     const typeSel = `<span class="selwrap ${isEd(d,'type')?'edited':''}" title="Click to change">${esc(t.label)}<span class="caret">▾</span><select class="cellsel" data-f="type" data-id="${esc(d.id)}">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${k===d.type?'selected':''}>${esc(v.label)}</option>`).join("")}</select></span>`;
-    const filerSel = `<span class="selwrap ${isEd(d,'filer')?'edited':''}" title="Click to change">${d.filer==="Unknown"?'<span class="none">Unknown</span>':esc(d.filer)}<span class="caret">▾</span><select class="cellsel" data-f="filer" data-id="${esc(d.id)}">${FILERS.map(f=>`<option ${f===d.filer?'selected':''}>${f}</option>`).join("")}</select></span>`;
-    const ctx = {t, types, typeSel, filerSel, n: start + i + 1};
+    const ctx = {t, types, typeSel, n: start + i + 1};
     return `<tr data-id="${esc(d.id)}" class="${d.id===selectedId?'sel':''}">
       <td><input type="checkbox" class="rowchk" data-id="${esc(d.id)}" ${picked.has(d.id)?'checked':''}></td>
       ${vis().map(k => { const c = COLMAP[k]; return `<td data-c="${k}"${c.cls?` class="${c.cls}"`:''}>${c.cell(d, ctx)}</td>`; }).join("")}
@@ -928,7 +1125,7 @@ $("pageSize").onchange = () => {
 function showCard(d){
   const c = $("card"); if (!d) { c.style.display = "none"; return; }
   $("cardT").textContent = d.name;
-  $("cardS").textContent = `${TYPES[d.type]?.label || d.type} · ${d.city}, ${d.st}${hasCo(d) ? " · " + d.c1 : ""}`;
+  $("cardS").textContent = `${TYPES[d.type]?.label || d.type} · ${d.city}, ${d.st}`;
   $("cardL").innerHTML = `<a class="glink" href="${EARTH(d)}" target="_blank" rel="noopener">🌍 Open in Google Earth</a><a class="glink" href="${SAT(d)}" target="_blank" rel="noopener">🛰️ Satellite view</a>`;
   c.style.display = "block";
 }
@@ -990,19 +1187,16 @@ async function connectNotes(){
 
 // ---------- export ----------
 function toCSV(list){
-  const cols = ["Company","Contact Name","Contact Phone","Contact Email",
-    "Second Company","Second Contact Name","Second Contact Phone","Second Contact Email",
-    "Project Name","FAA ASN","FAA Status","Notice Of","Project Type","Company Category","Lead Source",
-    "Estimated Start Date","Work Start","Work End","Duration","Location","City","County","State","Country",
-    "Latitude","Longitude","Max Height (ft)","Scope","Notes"];
+  const cols = ["Project Name",...(IS_ADMIN ? ["Filing ID", "Project Status", "Source Status"] : []),"Notice Of","Category",...(IS_ADMIN ? ["Project Type"] : []),...(IS_ADMIN ? ["Lead Source", "Contact Email"] : []),
+    "Estimated Start Date","Estimated End Date",...(IS_ADMIN ? ["Work Start","Work End","Duration","Location"] : []),"City","County","State","Country",
+    "Latitude","Longitude","Max Height (ft)",...(IS_ADMIN ? ["Scope"] : []),...(COLMAP.company ? ["Company"] : []),...(COLMAP.address ? ["Address"] : [])];
   const q = v => { v = String(v ?? ""); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g,'""') + '"' : v; };
   const lines = [cols.join(",")];
   list.forEach(d => {
     const [ws, we] = (d.sched||"").split(" to ");
-    const p = f => PAID ? d[f] : "";   // contact details are left out of the export until paid
-    lines.push([d.c1, p("c1n"), p("c1p"), p("c1e"), d.c2, p("c2n"), p("c2p"), p("c2e"), d.name, d.asn, d.status, d.notice, TYPES[d.type]?.label || d.type, hasCo(d) ? d.filer : "", d.src,
-      d.sub, ws||"", we||"", d.dur, d.loc, d.city, d.co, d.st, "US",
-      d.lat, d.lon, d.agl, d.prop, notes[d.id]||""].map(q).join(","));
+    lines.push([d.name, ...(IS_ADMIN ? [d.asn, statusLabel(d.status), d.status || ""] : []), d.notice, d.group || TYPES[d.type]?.group || "", ...(IS_ADMIN ? [TYPES[d.type]?.label || d.type] : []), ...(IS_ADMIN ? [d.src, loadContacts()[d.id]?.email || ""] : []),
+      d.sub, endOf(d), ...(IS_ADMIN ? [ws||"", we||"", d.dur, d.loc] : []), d.city, d.co, d.st, "US",
+      d.lat, d.lon, d.agl, ...(IS_ADMIN ? [d.prop] : []), ...(COLMAP.company ? [d.company] : []), ...(COLMAP.address ? [d.address] : [])].map(q).join(","));
   });
   return lines.join("\r\n");
 }
@@ -1014,7 +1208,7 @@ async function exportRows(list, label){
     // Hosted on your own site: a normal browser download
     const url = URL.createObjectURL(new Blob(["\ufeff" + csv], {type: "text/csv;charset=utf-8"}));
     const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 2000); toast(`Exported ${list.length} leads.${PAID ? "" : " Contact details are included with a paid plan."}`); return;
+    setTimeout(() => URL.revokeObjectURL(url), 2000); toast(`Exported ${list.length} leads.`); return;
   }
   try {
     const dl = await claude.use("downloads");
@@ -1026,17 +1220,15 @@ async function exportRows(list, label){
 }
 // Exports are a paid feature: free users see a locked button that opens the upgrade dialog
 function upsell(title, text){ $("upTitle").textContent = title; $("upText").textContent = text; openDlg("upgrade"); }
-$("upCta").onclick = () => toast("Plans and checkout come with the production build.");
-$("exportAll").onclick = () => PAID ? exportRows(VIEW, "filtered") : upsell("Export leads to your CRM", "Exporting to Salesforce, HubSpot or CSV is part of the paid plan.");
-$("exportSel").onclick = () => PAID ? exportRows(ALL.filter(d => picked.has(d.id)), "selected") : upsell("Export leads to your CRM", "Exporting to Salesforce, HubSpot or CSV is part of the paid plan.");
+$("upCta").onclick = () => location.href = "plans.html";
+$("exportAll").onclick = () => PAID ? exportRows(VIEW, "filtered") : upsell("Export leads", "Downloading leads as a CSV file (opens in Excel) is part of the paid plan.");
+$("exportSel").onclick = () => PAID ? exportRows(ALL.filter(d => picked.has(d.id)), "selected") : upsell("Export leads", "Downloading leads as a CSV file (opens in Excel) is part of the paid plan.");
 function drawExportBtns(){
-  $("exportAll").innerHTML = PAID ? "Export to CRM (CSV)" : "🔒 Export to CRM";
+  $("exportAll").innerHTML = PAID ? "Export CSV" : "🔒 Export CSV";
   $("exportAll").classList.toggle("primary", PAID); $("exportAll").classList.toggle("locked", !PAID);
   $("exportAll").title = PAID ? "" : "Paid plan feature";
   updSel();
 }
-// clicking a blurred contact cell also opens the upgrade dialog
-$("rows").addEventListener("click", e => { if (e.target.closest("[data-lock]")) upsell("See who to call", "Contact name, phone and email are part of the paid plan."); });
 $("closeModal").onclick = () => $("modal").style.display = "none";
 
 // ---------- popovers ----------
@@ -1055,20 +1247,18 @@ document.addEventListener("click", e => {
 });
 
 // ---------- per-column sort & filter (header ▾ menu) ----------
-// kind "set" = pick from a list of values; "text" = contains. paid = contact columns (locked for free users).
+// kind "set" = pick from a list of values; "text" = contains. paid = locked for free users (none today).
 const schedText = d => d.sched ? d.sched.split(" to ").map(fmtDate).join(" → ") : "";
 const CF = {
-  sub:   {kind:"text", get:d => fmtDate(d.sub)},
+  sub:   {kind:"text", get:d => fmtDate(d.sub)}, end: {kind:"text", get:d => fmtDate(endOf(d))},
   name:  {kind:"text", get:d => `${d.name} ${d.city||""}`},
   type:  {kind:"set",  get:d => TYPES[d.type]?.label || d.type},
-  status:{kind:"set",  get:d => d.status || "Not yet available"},
+  status:{kind:"set",  get:d => statusLabel(d.status)},
+  group: {kind:"set",  get:d => d.group || ""},
   src:   {kind:"set",  get:d => d.src},
-  filer: {kind:"set",  get:d => d.filer},
-  c1:    {kind:"text", get:d => d.c1}, c2: {kind:"text", get:d => d.c2},
-  c1n:   {kind:"text", get:d => d.c1n, paid:true}, c1p: {kind:"text", get:d => d.c1p, paid:true}, c1e: {kind:"text", get:d => d.c1e, paid:true},
-  c2n:   {kind:"text", get:d => d.c2n, paid:true}, c2p: {kind:"text", get:d => d.c2p, paid:true}, c2e: {kind:"text", get:d => d.c2e, paid:true},
   sched: {kind:"text", get:schedText}, dur: {kind:"text", get:d => d.dur},
   st:    {kind:"set",  get:d => d.st}, co: {kind:"text", get:d => d.co},
+  company: {kind:"text", get:d => d.company || ""}, address: {kind:"text", get:d => d.address || ""},
   desc:  {kind:"text", get:d => `${d.loc||""} ${d.prop||""}`}, notes: {kind:"text", get:d => notes[d.id] || ""},
 };
 const isColFiltered = k => !!colFilt[k] && !(CF[k]?.paid && !PAID);
@@ -1077,7 +1267,7 @@ function openColMenu(k, anchor){
   const locked = cf?.paid && !PAID, sorted = colSort && colSort.k === k;
   let h = `<h5>${esc(c.label === "#" ? "Row number" : c.label)}</h5>`;
   if (locked) {
-    h += `<div class="note">🔒 Sorting and filtering by contact details is part of the paid plan.</div><button class="mi" data-act="upsell">See plans</button>`;
+    h += `<div class="note">🔒 Sorting and filtering by this column is part of the paid plan.</div><button class="mi" data-act="upsell">See plans</button>`;
   } else {
     if (COLVAL[k]) h += `<button class="mi ${sorted && colSort.dir > 0 ? "on" : ""}" data-act="asc">↑ Sort ascending</button>
       <button class="mi ${sorted && colSort.dir < 0 ? "on" : ""}" data-act="desc">↓ Sort descending</button>${sorted ? `<button class="mi" data-act="unsort">Clear sort</button>` : ""}`;
@@ -1114,7 +1304,7 @@ $("thPop").addEventListener("click", e => {
   if (a === "all" || a === "none") p.querySelectorAll("#cfVals label").forEach(l => { if (l.style.display !== "none") l.querySelector("input").checked = a === "all"; });
   if (a === "apply") applyColMenu();
   if (a === "clearf") { delete colFilt[k]; closePops(); buildHeader(); refresh(); }
-  if (a === "upsell") { closePops(); upsell("See who to call", "Contact name, phone and email are part of the paid plan."); }
+  if (a === "upsell") { closePops(); upsell("Upgrade to the paid plan", "This is part of the paid plan."); }
 });
 $("thPop").addEventListener("input", e => {
   if (e.target.id !== "cfSearch") return;
@@ -1123,42 +1313,58 @@ $("thPop").addEventListener("input", e => {
 });
 $("thPop").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "cfText") applyColMenu(); });
 
-// ---------- saved views (prototype: saved in this browser; production: saved to the account) ----------
+// ---------- saved views (saved to the person's account, so they follow them to any browser) ----------
 let VIEWS = {list: [], def: null}, currentView = null;
-try { const v = JSON.parse(localStorage.getItem("veViews") || "null"); if (v && Array.isArray(v.list)) VIEWS = v; } catch(e){}
-const saveViews = () => { try { localStorage.setItem("veViews", JSON.stringify(VIEWS)); } catch(e){} };
+{ const v = loadPrefs("views"); if (v && Array.isArray(v.list)) VIEWS = v;
+  else try { const old = JSON.parse(localStorage.getItem("veViews") || "null");   // this browser's older copy, moved over once
+    if (old && Array.isArray(old.list) && old.list.length) { VIEWS = old; savePrefs("views", VIEWS); } } catch(e){} }
+const saveViews = () => savePrefs("views", VIEWS);
 function snapshot(){
-  return {q: $("q").value, since: $("since").value, state: $("state").value, status: $("status").value, hasContact: $("hasContact").checked,
-    typesOff: Object.keys(TYPES).filter(t => !typeOn.has(t)), catsOff: FILERS.filter(c => !catOn.has(c)), srcsOff: ALL_SRCS.filter(s => !srcOn.has(s)),
-    colFilt: JSON.parse(JSON.stringify(colFilt)), sort: $("sort").value, colSort};
+  return {q: $("q").value, since: $("since").value, state: $("state").value, status: $("status").value,
+    typesOff: Object.keys(TYPES).filter(t => !typeOn.has(t)), srcsOff: ALL_SRCS.filter(s => !srcOn.has(s)),
+    colFilt: JSON.parse(JSON.stringify(colFilt)), sort: $("sort").value, colSort,
+    // the look of the page too: columns (order, widths, hidden), layout and row density
+    cols: {order: colOrder.slice(), widths: {...colW}, hidden: [...hiddenCols]},
+    layout: {mode: LAYOUT.mode, split: {...LAYOUT.split}},
+    density: document.body.classList.contains("compact") ? "compact" : "comfortable"};
 }
 function applySnapshot(s){
   $("q").value = s.q || ""; setSince(s.since || DEF_SINCE);
-  $("state").value = s.state || ""; $("status").value = s.status || ""; $("hasContact").checked = !!s.hasContact;
+  $("state").value = s.state || ""; $("status").value = s.status || "";
   Object.keys(TYPES).forEach(t => typeOn.add(t)); (s.typesOff || []).forEach(t => typeOn.delete(t));
-  FILERS.forEach(c => catOn.add(c)); (s.catsOff || []).forEach(c => catOn.delete(c));
   ALL_SRCS.forEach(x => srcOn.add(x)); (s.srcsOff || []).forEach(x => srcOn.delete(x));
   for (const k in colFilt) delete colFilt[k]; Object.assign(colFilt, s.colFilt || {});
   $("sort").value = s.sort || "rank"; colSort = s.colSort || null;
+  if (s.cols) {   // views saved before 2026-12-17 have no columns: the current ones stay
+    const ok = (s.cols.order || []).filter(k => COLMAP[k]);
+    colOrder = [...ok, ...COLS.map(c => c.k).filter(k => !ok.includes(k))];
+    colW = Object.fromEntries(COLS.map(c => [c.k, c.w]));
+    for (const [k, w] of Object.entries(s.cols.widths || {})) if (COLMAP[k] && w >= 40) colW[k] = w;
+    hiddenCols = new Set((s.cols.hidden || []).filter(k => COLMAP[k] && !FIXED_COLS.includes(k)));
+    saveCols();
+  }
+  if (s.layout) { for (const m of ["stack","side"]) if (s.layout.split?.[m] >= 15 && s.layout.split[m] <= 85) LAYOUT.split[m] = s.layout.split[m];
+    if (["stack","side","list","map"].includes(s.layout.mode)) setLayout(s.layout.mode); }
+  if (s.density) setDensity(s.density);
   buildHeader(); refresh();
 }
 const RESET_VIEW = {since: DEF_SINCE, sort: "rank"};
 function drawViewLabel(){
   const v = VIEWS.list.find(x => x.id === currentView);
   const same = v && JSON.stringify(v.state) === JSON.stringify(snapshot());
-  $("viewLabel").textContent = same ? v.name : "Saved views";
+  $("viewLabel").textContent = same ? v.name : "Saved searches";
   $("openViews").classList.toggle("on", !!same);
 }
 function drawViews(){
   const rows = VIEWS.list.map(v => `<div class="view"><button class="mi ${v.id === currentView ? "on" : ""}" data-v="${v.id}">${esc(v.name)}</button>
-      <button class="ic star ${VIEWS.def === v.id ? "on" : ""}" data-star="${v.id}" title="${VIEWS.def === v.id ? "Default view (click to unset)" : "Open this view by default"}">${VIEWS.def === v.id ? "★" : "☆"}</button>
-      <button class="ic" data-del="${v.id}" title="Delete view">×</button></div>`).join("");
-  $("viewPop").innerHTML = `<h5>Saved views</h5>
+      <button class="ic star ${VIEWS.def === v.id ? "on" : ""}" data-star="${v.id}" title="${VIEWS.def === v.id ? "Opens by default (click to unset)" : "Open this search by default"}">${VIEWS.def === v.id ? "★" : "☆"}</button>
+      <button class="ic" data-del="${v.id}" title="Delete this saved search">×</button></div>`).join("");
+  $("viewPop").innerHTML = `<h5>Saved searches</h5>
     <div class="view"><button class="mi" data-v="__all">All projects <span class="muted" style="font-weight:400">(no filters)</span></button>
       <button class="ic star ${!VIEWS.def ? "on" : ""}" data-star="__all" title="Open with no filters by default">${!VIEWS.def ? "★" : "☆"}</button></div>
-    ${rows || `<div class="note">No saved views yet. Set up search, filters and sort, then save them here.</div>`}
-    <div class="sec"><div class="row"><input class="inp" id="vName" placeholder="Name this view" maxlength="40"><button class="btn primary sq" data-act="saveview">Save</button></div>
-    <div class="note">Saves the current search, filters and sort. ★ marks the view that opens by default.</div></div>`;
+    ${rows || `<div class="note">No saved searches yet. Set up your search, filters, sort and columns, then save them here.</div>`}
+    <div class="sec"><div class="row"><input class="inp" id="vName" placeholder="Name this search" maxlength="40"><button class="btn primary sq" data-act="saveview">Save</button></div>
+    <div class="note">Saves the current search, filters, sort, columns, layout and row density. ★ marks the one that opens by default.</div></div>`;
 }
 $("openViews").onclick = () => { if ($("viewPop").classList.contains("open")) { closePops(); return; } drawViews(); openPop("viewPop", $("openViews")); $("vName").focus(); };
 function saveCurrentView(){
@@ -1166,7 +1372,7 @@ function saveCurrentView(){
   const old = VIEWS.list.find(v => v.name.toLowerCase() === name.toLowerCase());
   if (old) old.state = snapshot(); else VIEWS.list.push({id: "v" + Date.now(), name, state: snapshot()});
   currentView = (old || VIEWS.list[VIEWS.list.length - 1]).id;
-  saveViews(); drawViews(); drawViewLabel(); toast(`Saved view “${name}”.`);
+  saveViews(); drawViews(); drawViewLabel(); toast(`Saved search “${name}”.`);
 }
 $("viewPop").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
@@ -1194,16 +1400,18 @@ const initials = u => ((u.first || "")[0] || (u.email || "?")[0]).toUpperCase() 
 const fullName = u => [u.first, u.last].filter(Boolean).join(" ") || u.email;
 function drawAcct(){
   $("acct").innerHTML = USER
-    ? `<button class="avatar" id="avatarBtn" data-pop-anchor title="${esc(fullName(USER))}">${esc(initials(USER))}</button>`
+    ? `${adminRole(USER.email) ? `<a class="lnk" href="admin.html" title="VE admin page">Admin</a>` : ""}<button class="avatar" id="avatarBtn" data-pop-anchor title="${esc(fullName(USER))}">${esc(initials(USER))}</button>`
     : `<a class="lnk" href="mailto:${SUPPORT}">Contact us</a><button class="hbtn" id="loginBtn">Log in</button>`;
 }
 $("acct").addEventListener("click", e => {
-  if (e.target.closest("#loginBtn")) { openDlg("login"); setTimeout(() => $("lgEmail").focus(), 50); }
+  if (e.target.closest("#loginBtn")) location.href = "login.html";
   if (e.target.closest("#avatarBtn")) {
     if ($("acctPop").classList.contains("open")) { closePops(); return; }
     $("acctPop").innerHTML = `<div style="padding:6px 8px 10px"><div style="font-weight:700">${esc(fullName(USER))}</div><div class="muted" style="font-size:12px">${esc(USER.email)}</div>
         <div style="margin-top:6px"><span class="tier ${PAID ? "paid" : ""}">${PAID ? "Paid plan" : "Free plan"}</span></div></div>
       <div class="sec"><button class="mi" data-a="profile">Profile</button>${PAID ? "" : `<button class="mi" data-a="upgrade">⭐ Upgrade</button>`}
+        <a class="mi" href="plans.html" style="color:inherit;text-decoration:none">Plan &amp; states</a>
+        ${adminRole(USER.email) ? `<a class="mi" href="admin.html" style="color:inherit;text-decoration:none">Admin page</a><a class="mi" href="contacts.html" style="color:inherit;text-decoration:none">Contact details</a>` : ""}${["owner","admin","researcher"].includes(staffRoleOf(USER.email)) ? `<a class="mi" href="research.html" style="color:inherit;text-decoration:none">Research</a>` : ""}
         <a class="mi" href="mailto:${SUPPORT}" style="color:inherit;text-decoration:none">Contact us</a></div>
       <div class="sec"><button class="mi" data-a="logout">Log out</button></div>`;
     openPop("acctPop", $("avatarBtn"));
@@ -1214,35 +1422,57 @@ $("acctPop").addEventListener("click", e => {
   const a = e.target.closest("[data-a]")?.dataset.a; if (!a) return;
   closePops();
   if (a === "profile") openProfile();
-  if (a === "upgrade") upsell("Upgrade to the paid plan", "Get contact details and CRM exports for every lead.");
-  if (a === "logout") { USER = null; saveUser(); drawAcct(); toast("Logged out."); }
+  if (a === "upgrade") upsell("Upgrade to the paid plan", "Export project sites as a CSV file.");
+  if (a === "logout") { try { sessionStorage.removeItem("veDueSeen"); } catch(e){} (window.VE_AUTH ? VE_AUTH.signOut() : Promise.resolve()).then(() => { USER = null; saveUser(); location.reload(); }); }
 });
-$("loginForm").addEventListener("submit", e => {
+// Sign-in: step 1 emails a code, step 2 checks it (auth.js talks to Supabase)
+let lgEmailSent = "";
+function lgStep(n, msg){
+  $("lgStep1").hidden = n !== 1; $("lgStep2").hidden = n !== 2;
+  $("lgEmail").required = n === 1;
+  $("lgGo").textContent = n === 1 ? "Email me a code" : "Sign in";
+  $("lgMsg").hidden = !msg; $("lgMsg").textContent = msg || "";
+  setTimeout(() => $(n === 1 ? "lgEmail" : "lgCode").focus(), 50);
+}
+async function lgSend(email){
+  if (!window.VE_AUTH) { lgStep(1, "Sign-in isn't available right now. Please try again later."); return; }
+  $("lgGo").disabled = true; $("lgGo").textContent = "Sending…";
+  const r = await VE_AUTH.sendCode(email);
+  $("lgGo").disabled = false;
+  if (!r.ok) { lgStep(1, r.msg); return; }
+  lgEmailSent = email; $("lgSentTo").textContent = email; $("lgCode").value = ""; lgStep(2);
+}
+$("loginForm").addEventListener("submit", async e => {
   e.preventDefault();
-  const email = $("lgEmail").value.trim(); $("lgPass").value = "";   // password is never kept
-  const local = email.split("@")[0].split(/[._-]/);
-  const cap = s => s ? s[0].toUpperCase() + s.slice(1) : "";
-  USER = {email, first: cap(local[0]), last: local.length > 1 ? cap(local[1]) : ""};
-  saveUser(); drawAcct(); $("login").classList.remove("open"); toast(`Signed in as ${email}.`);
+  if (!$("lgStep1").hidden) { const email = $("lgEmail").value.trim(); if (email) lgSend(email); return; }
+  const code = $("lgCode").value.trim(); if (!code) return;
+  $("lgGo").disabled = true; $("lgGo").textContent = "Checking…";
+  const r = await VE_AUTH.verifyCode(lgEmailSent, code);
+  $("lgGo").disabled = false;
+  if (!r.ok) { lgStep(2, r.msg); return; }
+  $("login").classList.remove("open"); toast(`Signed in as ${lgEmailSent}.`);
+  setTimeout(() => location.reload(), 700);   // reload so the user's company, plan and messages apply
 });
+$("lgResend").onclick = e => { e.preventDefault(); lgSend(lgEmailSent); };
+$("lgBack").onclick = e => { e.preventDefault(); lgStep(1); };
 function openProfile(){
   $("pfFirst").value = USER.first || ""; $("pfLast").value = USER.last || ""; $("pfEmail").value = USER.email;
   $("pfTier").innerHTML = PAID ? `Paid <span class="tier paid">Active</span>` : `Free <span class="tier">Limited</span>`;
   $("pfUpgrade").textContent = PAID ? "Manage billing" : "Upgrade";
   openDlg("profile");
 }
-$("pfUpgrade").onclick = () => { if (PAID) toast("Billing comes with the production build."); else { $("profile").classList.remove("open"); upsell("Upgrade to the paid plan", "Get contact details and CRM exports for every lead."); } };
-$("pfSave").onclick = () => { USER.first = $("pfFirst").value.trim(); USER.last = $("pfLast").value.trim(); saveUser(); drawAcct(); $("profile").classList.remove("open"); toast("Profile saved."); };
+$("pfUpgrade").onclick = () => location.href = "plans.html";
+$("pfSave").onclick = () => { USER.first = $("pfFirst").value.trim(); USER.last = $("pfLast").value.trim(); saveUser(); if (window.VE_AUTH) VE_AUTH.saveName(USER.first, USER.last); drawAcct(); $("profile").classList.remove("open"); toast("Profile saved."); };
 drawAcct();
 
-// ---------- layout: map above list, side by side, list only, map only (saved in this browser) ----------
+// ---------- layout: map above list, side by side, list only, map only (saved to the account) ----------
 const SPLIT_DEFAULT = {stack: 40, side: 50};   // % of the space the map gets
 const LAYOUT = {mode: "stack", split: {...SPLIT_DEFAULT}};
-try { const v = JSON.parse(localStorage.getItem("veLayout") || "null");
+try { const v = loadPrefs("layout") || JSON.parse(localStorage.getItem("veLayout") || "null");
   if (v && ["stack","side","list","map"].includes(v.mode)) LAYOUT.mode = v.mode;
   if (v && v.split) for (const m of ["stack","side"]) if (v.split[m] >= 15 && v.split[m] <= 85) LAYOUT.split[m] = v.split[m];
 } catch(e){}
-const saveLayout = () => { try { localStorage.setItem("veLayout", JSON.stringify(LAYOUT)); } catch(e){} };
+const saveLayout = () => { if (JSON.stringify(loadPrefs("layout")) !== JSON.stringify(LAYOUT)) savePrefs("layout", LAYOUT); try { localStorage.setItem("veLayout", JSON.stringify(LAYOUT)); } catch(e){} };
 function setLayout(mode){
   LAYOUT.mode = mode;
   const m = document.querySelector("main");
@@ -1272,9 +1502,10 @@ function setDensity(d){
   document.body.classList.toggle("compact", d === "compact");
   document.querySelectorAll("#density button").forEach(b => b.classList.toggle("on", b.dataset.d === d));
   try { localStorage.setItem("veDensity", d); } catch(e){}
+  if (loadPrefs("density") !== d) savePrefs("density", d);
 }
 $("density").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setDensity(b.dataset.d); });
-{ let d = "compact"; try { d = localStorage.getItem("veDensity") || "compact"; } catch(e){} setDensity(d); }
+{ let d = loadPrefs("density"); if (!d) try { d = localStorage.getItem("veDensity") || "compact"; } catch(e){ d = "compact"; } setDensity(d); }
 
 // ---------- full cell content on hover, when the cell is cut off ----------
 const cellTip = $("cellTip");
@@ -1301,7 +1532,7 @@ $("rows").addEventListener("mousemove", e => { mouseXY = [e.clientX, e.clientY];
 $("rows").addEventListener("mouseover", e => {
   const td = e.target.closest("td"); if (!td || td.contains(e.relatedTarget)) return;
   hideCellTip();
-  if (!td.dataset.c || td.querySelector("[data-lock]")) return;               // locked contacts keep the "Pay to see" tip
+  if (!td.dataset.c) return;
   cellTipT = setTimeout(() => {
     if (td.contains(document.activeElement) && document.activeElement !== document.body) return;   // not while editing
     const t = cellText(td);
@@ -1350,7 +1581,7 @@ function toast(t){ const el=$("toast"); el.textContent=t; el.style.display="bloc
 
 // ---------- controls ----------
 let qT; $("q").addEventListener("input", () => { clearTimeout(qT); qT = setTimeout(refresh, 200); });
-["state","since","hasContact","status"].forEach(id => $(id).addEventListener("change", () => refresh()));
+["state","since","status"].forEach(id => $(id).addEventListener("change", () => refresh()));
 $("sort").addEventListener("change", () => { colSort = null; refresh(); });
 $("plan").value = PAID ? "paid" : "free";
 $("plan").addEventListener("change", () => {
@@ -1359,26 +1590,89 @@ $("plan").addEventListener("change", () => {
   ALL.forEach(d => d._s = searchText(d));
   refresh(true); drawExportBtns();
 });
-// "Pay to see" tooltip on blurred contact cells
-$("rows").addEventListener("mousemove", e => {
-  const tipEl = $("lockTip"), w = e.target.closest("[data-lock]");
-  if (!w) { tipEl.style.display = "none"; return; }
-  tipEl.style.display = "block"; tipEl.style.left = (e.clientX + 12) + "px"; tipEl.style.top = (e.clientY + 14) + "px";
-});
-$("rows").addEventListener("mouseleave", () => $("lockTip").style.display = "none");
+
+// ---------- account messages: payment due, trial, cancellation, slot changes at renewal ----------
+function drawAccountNotices(){
+  const el = $("acctBanners");
+  if (PREVIEW) {
+    const opts = PREVIEWS.map(x => `<option value="${x.key}" ${x.key === PREVIEW.key ? "selected" : ""}>${esc(x.label)}</option>`).join("");
+    document.body.insertAdjacentHTML("afterbegin", `<div style="background:#1F2328;color:#fff;border-bottom:2px solid var(--accent);padding:7px 20px;font-size:12.5px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;position:relative;z-index:50">
+      <b>Admin preview</b><span style="color:#B9BEC5">You're seeing what ${esc(MY_CO?.name || "this customer")}'s users see. Nothing is saved.</span><span style="flex:1"></span>
+      <label style="display:flex;gap:6px;align-items:center">Preview as <select id="pvSwitch" style="height:28px;border-radius:7px;border:1px solid #3A3F46;background:#2B3036;color:#fff"><option value="">${PREVIEW.co ? esc(MY_CO?.name || "Company") : "Choose…"}</option>${opts}</select></label>
+      <a href="index.html" style="color:#fff;border:1px solid #3A3F46;border-radius:7px;padding:4px 10px;text-decoration:none">Exit preview</a><a href="admin.html" style="color:#fff;border:1px solid #3A3F46;border-radius:7px;padding:4px 10px;text-decoration:none">Back to admin</a></div>`);
+    $("pvSwitch").onchange = () => { if ($("pvSwitch").value) location.href = `index.html?preview=${encodeURIComponent($("pvSwitch").value)}`; };
+  }
+  if (IS_ADMIN) $("fTypesTitle").textContent = "Project type";   // the map legend stays "Categories" for everyone
+  if (!MY_CO) { el.innerHTML = ""; return; }
+  if (!IS_ADMIN) $("fSrc").closest(".fsec").hidden = true;
+  if (!IS_ADMIN) $("status").closest(".fld").hidden = true;
+  const N = accountNotices(MY_CO, PRICING), when = d => fmtLong(d), dd = n => `${n} day${n === 1 ? "" : "s"}`;
+  const block = N.find(n => n.level === "block");
+  if (block) {
+    const t = block.kind === "paused" ? ["⏸️", "Your access is paused", `We couldn't take payment for ${esc(MY_CO.name)}, and the ${GRACE_DAYS}-day grace period ended on ${when(block.until)}. Update your card to get your projects back. Your saved searches and notes are kept.`, "Update payment"]
+                                      : ["👋", "Your subscription has ended", `${esc(MY_CO.name)}'s plan ended on ${when(block.until)}. Your saved searches and notes are kept for 90 days if you come back.`, "Choose a plan"];
+    document.body.insertAdjacentHTML("beforeend", `<div class="blockscr"><div class="box"><div style="font-size:34px">${t[0]}</div><h2>${t[1]}</h2><p>${t[2]}</p><a href="plans.html">${t[3]}</a><p style="margin:14px 0 0;font-size:12px">Questions? <a href="mailto:${SUPPORT}" style="all:unset;color:var(--accent-text);cursor:pointer;text-decoration:underline">Contact us</a></p></div></div>`);
+    return;
+  }
+  const ico = (lvl) => `<span class="ico" aria-hidden="true">${lvl === "info" ? "i" : "!"}</span>`;
+  const days = n => `<span class="days">${dd(n)} left</span>`;
+  el.innerHTML = N.map(n => {
+    if (n.kind === "past_due") return `<div class="abanner red" role="alert">${ico("red")}<span class="t"><b>Payment failed.</b> We couldn't charge your card for the ${esc(MY_CO.name)} subscription. Update it by <b>${when(n.until)}</b> to keep access.</span>${days(n.left)}<a href="plans.html">Update payment</a></div>`;
+    if (n.kind === "ending") { const lvl = n.left <= 7 ? "action" : "info";
+      return `<div class="abanner ${lvl}">${ico(lvl)}<span class="t">Your plan is cancelled and ends on <b>${when(n.until)}</b>. You can keep using it until then.</span>${days(n.left)}<a href="plans.html">Keep my plan</a></div>`; }
+    if (n.kind === "trial") { const lvl = n.left <= 3 ? "action" : "info";
+      return `<div class="abanner ${lvl}">${ico(lvl)}<span class="t">You're on a free trial until <b>${when(n.until)}</b>. Add a card to keep your states after that.</span>${days(n.left)}<a href="plans.html">Choose a plan</a></div>`; }
+    if (n.kind === "tier") { const list = n.changes.map(c => `${esc(STATE_NAMES[c.st] || c.st)} ${c.to > c.from ? "got busier" : "got quieter"} and moves from ${c.from} to ${c.to} slot${c.to > 1 ? "s" : ""}`).join("; ");
+      return n.overBy
+        ? `<div class="abanner action" role="alert">${ico("action")}<span class="t"><b>Action needed before ${when(n.until)}:</b> ${list}. That's <b>${n.overBy} slot${n.overBy > 1 ? "s" : ""} more</b> than your plan has. Pick a bigger plan or change a state.</span>${days(n.left)}<a href="plans.html">Fix my plan</a></div>`
+        : `<div class="abanner info">${ico("info")}<span class="t"><b>For your renewal on ${when(n.until)}:</b> ${list}. It still fits your plan, so there's nothing to do.</span><button class="ghost" data-dismiss="tier">Got it</button></div>`; }
+    if (n.kind === "price") { const up = n.to > n.from, diff = Math.abs(n.to - n.from);
+      return `<div class="abanner info">${ico("info")}<span class="t">From your renewal on <b>${when(n.until)}</b>, your plan is ${money(n.to)} a month instead of ${money(n.from)} <span class="delta ${up ? "up" : "down"}">${up ? "+" : "−"}${money(diff)}/mo</span>. Your states and users don't change.</span><a href="plans.html">See plans</a><button class="ghost" data-dismiss="price">Got it</button></div>`; }
+    return "";
+  }).join("");
+  el.querySelectorAll("[data-dismiss]").forEach(b => b.onclick = () => b.closest(".abanner").remove());
+  // A failed payment also gets a popup, once per visit
+  const due = N.find(n => n.kind === "past_due");
+  let seen = false; try { seen = sessionStorage.getItem("veDueSeen") === "1"; } catch(e){}
+  if (PREVIEW) seen = PREVIEW.key === "due2";   // preview: first visit shows the popup, later visits don't
+  if (due && !seen) {
+    if (!PREVIEW) try { sessionStorage.setItem("veDueSeen", "1"); } catch(e){}
+    $("upTitle").textContent = "Your payment didn't go through";
+    $("upText").textContent = `We tried to charge your card on ${when(MY_CO.failedOn)} for ${MY_CO.name} and it was declined. Update your card by ${when(due.until)} (${dd(due.left)} from now) and nothing changes. After that, access pauses until payment is made.`;
+    $("upCta").textContent = "Update payment";
+    document.querySelector("#upgrade .upsell ul").style.display = "none";
+    document.querySelector("#upgrade .upsell .ic").textContent = "💳";
+    document.querySelector("#upgrade .dh").lastChild.textContent = "Payment due";
+    openDlg("upgrade");
+  }
+}
 
 // ---------- load ----------
 (async function init(){
   loadLocalNotes(); loadLocalEdits(); buildHeader();
-  const [us, raw] = await Promise.all([fetch("states.json").then(r=>r.json()), fetch("leads.json").then(r=>r.json())]);
+  loadVolumes().catch(() => {}).then(() => {   // slot counts need the project volumes
+    if (PREVIEW?.key) {   // rebuild the sample account now that volumes are known
+      Object.assign(MY_CO, previewCompany(PREVIEW.key, PRICING));
+      if (MY_STATES) { MY_STATES.clear(); MY_CO.states.forEach(x => MY_STATES.add(x));
+        $("state").innerHTML = `<option value="">All states</option>` + [...MY_STATES].sort().map(x => `<option>${x}</option>`).join("");
+        $("myPlan").textContent = `${MY_PLAN.name} plan · ${MY_STATES.size} state${MY_STATES.size > 1 ? "s" : ""}`; refresh(); }
+    }
+    drawAccountNotices();
+  });
+  let us, raw;
+  try { [us, raw] = await Promise.all([fetch("states.json").then(r=>r.json()), loadLeadFile()]); }
+  catch(e) { console.error("Loading leads failed", e); $("asOf").textContent = "Couldn't load leads";
+    toast("Couldn't load the leads. Check your connection and reload the page.");
+    $("loading").classList.add("err"); $("loadingMsg").innerHTML = `Couldn't load the leads. Check your connection and try again.<br><br><button onclick="location.reload()">Reload</button>`; return; }
   // leads.json may be a plain array, or {updated: "YYYY-MM-DD", leads: [...]} once the daily refresh writes it
   const leads = Array.isArray(raw) ? raw : (raw.leads || []);
+  if (!Array.isArray(raw) && raw.kinds) useKinds(raw.kinds);
   gStates.selectAll("path").data(topojson.feature(us, us.objects.states).features).join("path")
     .attr("class","state").attr("d", d3.geoPath());
   asOf = (!Array.isArray(raw) && raw.updated) || leads.reduce((m, d) => d.sub > m ? d.sub : m, "") || new Date().toISOString().slice(0,10);
   ALL = leads.map(d => {
     const p = proj([d.lon, d.lat]);
-    d = {...d, src: d.src || "FAA OE/AAA", permitType: d.type, type: PROJECT_OF(d.type)};
+    d = {...d, src: d.src || "Primary", permitType: d.type, type: PROJECT_OF(d.type)};
     return {...d, x: p ? p[0] : null, y: p ? p[1] : null,
       _s: searchText(d)};
   });
@@ -1389,15 +1683,18 @@ $("rows").addEventListener("mouseleave", () => $("lockTip").style.display = "non
     TYPES[d.type] = {label, color: EXTRA[(Object.keys(TYPES).length) % EXTRA.length]}; typeOn.add(d.type); } });
   applyAllEdits();
   const states = [...new Set(ALL.map(d=>d.st))].filter(Boolean).sort();
-  $("state").innerHTML += states.map(s=>`<option>${s}</option>`).join("");
+  $("state").innerHTML += states.filter(s => !MY_STATES || MY_STATES.has(s)).map(s=>`<option>${s}</option>`).join("");
+  $("myPlan").textContent = MY_PLAN ? `${MY_PLAN.name} plan · ${MY_STATES ? MY_STATES.size + " state" + (MY_STATES.size > 1 ? "s" : "") : "all states"}` : "See plans";
   const opts = vals => [...new Set(vals)].sort().map(v => `<option>${esc(v)}</option>`).join("");
   ALL_SRCS = [...new Set(ALL.map(d => d.src))].sort(); ALL_SRCS.forEach(s => srcOn.add(s));
-  $("status").innerHTML += opts(ALL.map(d => d.status || "Not yet available"));
+  $("status").innerHTML += opts(ALL.map(d => statusLabel(d.status)));
   const [yy, mm, dd] = asOf.split("-");
   $("asOf").textContent = `Updated ${new Date(+yy, mm-1, +dd).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})} · ${ALL.length.toLocaleString()} projects`;
   refresh(); drawExportBtns();
   applyDefaultView();
   connectNotes();
+  $("loading").classList.add("done"); setTimeout(() => $("loading").remove(), 300);
+})();
 })();
 </script>
 </body>
