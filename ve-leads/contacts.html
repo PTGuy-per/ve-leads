@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=3"></script>
-<script src="pricing.js?v=13"></script>
+<script src="pricing.js?v=14"></script>
 <script src="auth.js?v=9"></script>
 <style>
 :root{--bg:#F6F6F7;--panel:#fff;--ink:#1F2328;--muted:#6B7078;--line:#E6E7EA;--line2:#D5D8DC;--accent:#EF4C3F;--accent-text:#B3261E;--ok:#1E7B4B;--ok-soft:#E3F4EA;--thead:#F3F4F5;--hdr-line:#3A3F46}
@@ -58,7 +58,7 @@ tr.done td:first-child{box-shadow:inset 3px 0 0 var(--ok)}
 </div>
 
 <main id="app" hidden>
-  <p class="intro">Search for a project site and add a contact email for it. Only contact editors, admins and owners see these emails; customers don't. Each change records who made it and when.</p>
+  <p class="intro">Search for a project site and add a contact email for it. Only contact editors, admins and owners see these emails; customers don't. Saved in the database; each change records who made it, when, and the old email.</p>
   <div class="bar">
     <input class="inp" id="q" type="search" placeholder="Search project, city, county, location…" style="flex:1;min-width:260px" aria-label="Search sites">
     <select class="inp" id="st" aria-label="State"><option value="">All states</option></select>
@@ -78,6 +78,7 @@ tr.done td:first-child{box-shadow:inset 3px 0 0 var(--ok)}
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const toast = t => { $("toast").textContent = t; $("toast").classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => $("toast").classList.remove("on"), 2200); };
+window.toast = toast;   // so a failed save can say so
 const fmt = d => d ? new Date(d + "T00:00:00").toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"}) : "";
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const PAGE = 50;
@@ -98,7 +99,7 @@ if (!ROLE) {
   init();
 }
 
-let ALL = [], page = 0, contacts = loadContacts();
+let ALL = [], page = 0, contacts = {};
 async function init(){
   try {   // all sites (incl. staff-only ones), from the database; only staff and contact editors can read them all
     const sb = window.VE_SB, cols = "id,name,st,city,co,loc,sub", step = 1000;
@@ -107,7 +108,8 @@ async function init(){
     const rest = []; for (let i = step; i < (first.count || 0); i += step) rest.push(sb.from("sites").select(cols).order("id").range(i, i + step - 1));
     const pages = await Promise.all(rest); for (const p of pages) if (p.error) throw p.error;
     ALL = first.data.concat(...pages.map(p => p.data));
-  } catch(e) { $("rows").innerHTML = `<tr><td colspan="5" class="muted">Couldn't load the project list.</td></tr>`; return; }
+    contacts = await fetchContacts();
+  } catch(e) { console.error(e); $("rows").innerHTML = `<tr><td colspan="5" class="muted">Couldn't load the project list. Reload the page to try again.</td></tr>`; return; }
   ALL.sort((a, b) => (b.sub || "").localeCompare(a.sub || ""));
   $("st").innerHTML += [...new Set(ALL.map(d => d.st))].filter(Boolean).sort().map(s => `<option value="${s}">${STATE_NAMES[s] ? `${esc(STATE_NAMES[s])} (${s})` : s}</option>`).join("");
   ["q", "st", "show"].forEach(id => $(id).addEventListener("input", () => { page = 0; draw(); }));
@@ -134,15 +136,16 @@ function draw(){
   $("rows").querySelectorAll("[data-save]").forEach(b => b.onclick = () => save(b.dataset.save));
   $("rows").querySelectorAll("input[data-id]").forEach(i => i.onkeydown = e => { if (e.key === "Enter") save(i.dataset.id); });
 }
-function save(id){
+async function save(id){
   const inp = document.querySelector(`input[data-id="${CSS.escape(id)}"]`), v = inp.value.trim().toLowerCase();
   if (v && !EMAIL_RE.test(v)) { inp.classList.add("bad"); toast("That doesn't look like an email address."); return; }
   inp.classList.remove("bad");
   const old = contacts[id]?.email || "";
   if (v === old) { toast("No change."); return; }
-  const today = new Date().toISOString().slice(0, 10);
-  contacts[id] = {email: v, by: ME.email, d: today, history: [...(contacts[id]?.history || []), {from: old, to: v, by: ME.email, d: today}]};
-  saveContacts(contacts); draw(); toast(v ? "Saved." : "Email removed.");
+  const btn = document.querySelector(`[data-save="${CSS.escape(id)}"]`); if (btn) btn.disabled = true;
+  const ok = await saveContact(id, v);   // the database records who changed it and the old value
+  contacts = loadContacts(); draw();
+  if (ok) toast(v ? "Saved." : "Email removed.");
 }
 })();
 </script>

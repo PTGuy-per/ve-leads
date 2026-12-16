@@ -159,12 +159,18 @@ line under `[types.codes]` if it's a lead, and the next run picks it up.
 
 **Easier: the admin page.** Admin → **Project types** lists every code from the last 90 days with
 counts and recent examples. Pick a group, or "Other (decided)", and **Save choices**. **+ New type**
-adds a project type (name + category, or a new category) that you can then pick for any code. Choices go
-to `loader/type_choices.json` (earlier versions are kept in `data/archive/`) and take priority over
-`settings.toml`; the next build uses them. Saving works only at http://localhost:8765 on the loader
-computer for now (`serve.rb`); it moves to the database with real sign-in. The list the tab reads
-(`ve-leads/types_admin.json`) is written by every build, or alone with `python3 -m loader types`,
-and is never uploaded to the site.
+adds a project type (name + category, or a new category) that you can then pick for any code.
+This works on the hosted site (owners and admins), from anywhere. Since 2026-12-17:
+- Each **Save** adds a new row to the database table `type_choices` (every version is kept).
+- Before each build, the loader copies the newest choices from the **live** database into
+  `loader/type_choices.json` (the old file goes to `data/archive/` first); they take priority over
+  `settings.toml`. So a change shows in the leads after the next weekly run (or run `build` + `publish`).
+  If the database can't be reached, the loader uses the file as it is and logs a warning.
+- Choices saved on **QA** are for testing only; the loader never reads them.
+- The list the tab shows is `ve-leads/types_admin.json` (written by every build, or alone with
+  `python3 -m loader types`); `publish` uploads it to the `type_list` table. The file itself is
+  never uploaded to the site. The **Download raw data** button works only on the loader computer
+  (`types_raw.json` is 22 MB and stays on this Mac).
 
 Wind turbines come from two extra downloads (WTE, WTW). Their filings carry no sponsor name, so
 turbines **filed the same day within 2 km** of each other become one lead (a wind farm;

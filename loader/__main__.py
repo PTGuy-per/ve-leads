@@ -22,6 +22,7 @@ import sys
 from .backup import BackupError, backup
 from .build import CheckFailed, build, write_type_list
 from .publish import PublishError, configured, publish
+from .type_sync import pull_choices, push_type_list
 from .common import DB_PATH, db, log, now
 from .refresh import DownloadError, refresh
 from . import report as weekly
@@ -69,6 +70,7 @@ def main(argv):
         status(con)
         return 0
     if cmd == "types":
+        pull_choices()
         write_type_list(con)
         return 0
     if cmd == "backup":
@@ -99,10 +101,15 @@ def main(argv):
             if failed:
                 log().warning(f"Not complete this time: {', '.join(failed)}. Run again after the next weekly update to fill them in.")
         if cmd in ("run", "build"):
+            pull_choices()   # choices saved on the admin "Project types" tab (live database)
             sites = build(con, force=force)
         if cmd == "publish" or (cmd == "run" and configured()):
             try:
                 publish()
+                try:
+                    push_type_list()
+                except PublishError as e:
+                    log().warning(f"Project types: the type list wasn't uploaded ({e}); the admin tab shows last week's")
             except PublishError as e:
                 if cmd == "publish":
                     raise
