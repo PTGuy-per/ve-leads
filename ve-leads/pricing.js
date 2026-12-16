@@ -53,10 +53,36 @@ function setStaffRole(email, role){
     if (r.error) throw r.error;
   });
 }
-// Contact emails per site (prototype: this browser; production: a contact_email column per site)
-const CONTACT_KEY = "veContacts";
-function loadContacts(){ try { return JSON.parse(localStorage.getItem(CONTACT_KEY) || "{}") || {}; } catch(e){ return {}; } }
-function saveContacts(m){ try { localStorage.setItem(CONTACT_KEY, JSON.stringify(m)); } catch(e){} }
+// Contact emails per site: the database's site_contacts table (staff only; customers can't read it).
+// fetchContacts() loads them once per page; saveContact() writes one. The database keeps the history.
+const CONTACT_KEY = "veContacts";   // the old browser-only copy (before 2026-12-17), moved into the database once
+let _contactsP = null;
+function fetchContacts(){
+  return _contactsP || (_contactsP = (async () => {
+    const m = {};
+    (await veAll(window.VE_SB, "site_contacts", "site_id")).forEach(r =>
+      m[r.site_id] = {email: r.contact_email || "", by: r.updated_by || "", d: (r.updated_at || "").slice(0, 10)});
+    VE_CACHE.contacts = m;
+    // Emails typed on this browser before the move: add any the database doesn't have yet (never overwrite).
+    // The old copy is kept under another name, not deleted.
+    let local = {}; try { local = JSON.parse(localStorage.getItem(CONTACT_KEY) || "{}") || {}; } catch(e){}
+    const fresh = Object.entries(local).filter(([id, c]) => c && c.email && !(id in m));
+    for (const [id, c] of fresh) await saveContact(id, c.email);
+    if (Object.keys(local).length) try { localStorage.setItem(CONTACT_KEY + "_moved", JSON.stringify(local)); localStorage.removeItem(CONTACT_KEY); } catch(e){}
+    return m;
+  })().catch(e => { _contactsP = null; throw e; }));
+}
+function loadContacts(){ return VE_CACHE.contacts || {}; }
+// Save one site's email ("" clears it). Returns true when the database has it.
+function saveContact(id, email){
+  const me = normEmail(signedInUser()?.email) || null, v = normEmail(email);
+  VE_CACHE.contacts = VE_CACHE.contacts || {};
+  VE_CACHE.contacts[id] = {email: v, by: me || "", d: new Date().toISOString().slice(0, 10)};
+  return veWrite(async sb => {
+    const r = await sb.from("site_contacts").upsert({site_id: id, contact_email: v || null, updated_by: me, updated_at: new Date().toISOString()});
+    if (r.error) throw r.error;
+  });
+}
 
 // ---------- plans and slot rules (OPEN_QUESTIONS #9/#10) ----------
 // A "slot" is one unit of a plan's state allowance. Quiet states use 1 slot; busier states

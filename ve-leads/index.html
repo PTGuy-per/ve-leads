@@ -11,7 +11,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=3"></script>
-<script src="pricing.js?v=13"></script>
+<script src="pricing.js?v=14"></script>
 <script src="auth.js?v=9"></script>
 <style>
 html{color-scheme:light}
@@ -1202,6 +1202,7 @@ function toCSV(list){
 }
 async function exportRows(list, label){
   if (!list.length) { toast("Nothing to export."); return; }
+  if (IS_ADMIN) try { await fetchContacts(); } catch(e) { toast("Couldn't load contact emails; try again."); return; }
   const csv = toCSV(list);
   const name = `ve-leads-${label}-${new Date().toISOString().slice(0,10)}.csv`;
   if (typeof window.claude === "undefined") {

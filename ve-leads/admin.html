@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=3"></script>
-<script src="pricing.js?v=13"></script>
+<script src="pricing.js?v=14"></script>
 <script src="auth.js?v=9"></script>
 <style>
 html{color-scheme:light}
@@ -703,13 +703,18 @@ $("addStaff").onclick = async () => {
 (async () => { try { await loadVolumes(); } catch(e) {} if (MY_ROLE) drawCompanies();  })();
 
 // ---------- project types (source type codes -> our groups) ----------
-// Reads the staff-only types_admin.json the loader writes; saves to loader/type_choices.json through
-// the local server (serve.rb). In production this moves to the database with real sign-in.
+// The list (codes, counts, examples) comes from the database's type_list table, which the loader fills
+// each week. Save adds a new row to type_choices (every version is kept); the next weekly build uses
+// the newest one from the live database.
 let TY = null, TY_PICK = {}, TY_LOG = [], TY_NEWKINDS = {}, TY_SHOWN = [], TY_RAW = null; let TY_EDITCAT = null;
 const tyLabel = c => c.replace(/\$/g, " – ").replace(/_/g, " ").toLowerCase().replace(/^./, x => x.toUpperCase());
 async function loadTypes(){
   if (TY) return TY;
-  try { TY = await (await fetch("types_admin.json", {cache: "no-store"})).json(); } catch(e) { TY = {codes: [], kinds: {}, missing: true}; }
+  try {
+    const r = await VE_SB.from("type_list").select("data").eq("id", 1).maybeSingle();
+    if (r.error) throw r.error;
+    TY = r.data ? r.data.data : {codes: [], kinds: {}, missing: true};
+  } catch(e) { console.error("Loading project types failed", e); TY = {codes: [], kinds: {}, missing: true, failed: true}; }
   const open = TY.codes.filter(c => !c.decided).length;
   $("typesBadge").hidden = !open; $("typesBadge").textContent = open;
   return TY;
@@ -723,7 +728,7 @@ function tyOptions(cur){
 const tyCurrent = c => c.code in TY_PICK ? TY_PICK[c.code] : (c.kind !== "OTHER" ? c.kind : (c.decided ? "OTHER" : ""));
 async function drawTypes(){
   await loadTypes();
-  if (TY.missing) { $("tyRows").innerHTML = `<tr><td colspan="4" class="muted">No type list yet. Run <span class="tycode">python3 -m loader types</span> on the loader computer. (Not on the hosted preview: this list is staff-only.)</td></tr>`; return; }
+  if (TY.missing) { $("tyRows").innerHTML = `<tr><td colspan="4" class="muted">${TY.failed ? "Couldn't load the type list. Reload the page to try again." : "No type list yet. It's uploaded with the next weekly update (or run <span class=\"tycode\">python3 -m loader types</span>, then <span class=\"tycode\">python3 -m loader publish</span>)."}</td></tr>`; return; }
   $("tyWin").textContent = TY.window_days; $("tyUpdated").textContent = `Data as of ${fmtD(TY.updated)}.`;
   const show = $("tyShow").value, q = $("tyQ").value.trim().toLowerCase();
   const list = TY.codes.filter(c => {
@@ -749,7 +754,8 @@ async function drawTypes(){
   $("tyDirty").textContent = n ? `${n} change${n > 1 ? "s" : ""} not saved` : ""; $("tySave").disabled = !n; $("tyDiscard").hidden = !n;
   const settled = TY.codes.filter(c => c.by === "settings.toml" && c.kind !== "OTHER").length;
   const added = [...(TY.added_kinds || []), ...Object.keys(TY_NEWKINDS)].map(k => TY.kinds[k] ? `${TY.kinds[k][1]} (${TY.kinds[k][0]})` : k);
-  $("tyNote").textContent = `${settled} codes are grouped in loader/settings.toml (Kyle's list). Choices saved here go to loader/type_choices.json and take priority.` +
+  $("tyNote").textContent = `${settled} codes are grouped in Kyle's starting list. Choices saved here take priority; the leads change with the next weekly update.` +
+    (VE_CONFIG.env === "qa" ? " Test copy (QA): choices saved here don't change the weekly build." : "") +
     (added.length ? ` Types added or moved here: ${added.join(", ")}${Object.keys(TY_NEWKINDS).length ? " (new ones are saved with Save choices)" : ""}.` : "");
 }
 // Discard: forget everything not saved and reload the list as it was
@@ -804,9 +810,12 @@ $("tyRows").addEventListener("change", e => {
   drawTypes();
 });
 $("tySave").addEventListener("click", async () => {
-  let saved = {};
-  let savedKinds = {};
-  try { const j = await (await fetch("/api/type-choices", {cache: "no-store"})).json(); saved = j.codes || {}; savedKinds = j.kinds || {}; } catch(e) {}
+  const btn = $("tySave"); btn.disabled = true;
+  // Start from the newest saved version (someone else may have saved since this page loaded)
+  const cur = await VE_SB.from("type_choices").select("kinds,codes,log").order("id", {ascending: false}).limit(1).maybeSingle();
+  if (cur.error) { btn.disabled = false; return tyFlash("Couldn't save: " + cur.error.message + ". Reload the page and try again.", false); }
+  const saved = {...(cur.data?.codes || {})}, savedKinds = {...(cur.data?.kinds || {})};
+  TY_LOG = [...(cur.data?.log || [])];
   Object.assign(savedKinds, TY_NEWKINDS);
   const when = new Date().toISOString().slice(0, 16).replace("T", " ");
   Object.entries(TY_PICK).forEach(([code, v]) => {
@@ -815,16 +824,16 @@ $("tySave").addEventListener("click", async () => {
     TY_LOG.push({when, by: ME?.email || "", code, to: v || "not decided"});
   });
   try {
-    const r = await fetch("/api/type-choices", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({by: ME?.email || "", kinds: savedKinds, codes: saved, log: TY_LOG})});
-    const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status);
-    TY.codes.forEach(c => { if (c.code in TY_PICK) { const v = TY_PICK[c.code]; c.decided = v !== ""; c.kind = v && v !== "OTHER" ? v : "OTHER"; c.by = v ? "admin page" : ""; } });
     Object.keys(TY_NEWKINDS).forEach(k => TY_LOG.push({when, by: ME?.email || "", code: "(new type)", to: k}));
+    const r = await VE_SB.from("type_choices").insert({kinds: savedKinds, codes: saved, log: TY_LOG.slice(-500)});
+    if (r.error) throw r.error;
+    TY.codes.forEach(c => { if (c.code in TY_PICK) { const v = TY_PICK[c.code]; c.decided = v !== ""; c.kind = v && v !== "OTHER" ? v : "OTHER"; c.by = v ? "admin page" : ""; } });
     TY_PICK = {}; TY_NEWKINDS = {}; await drawTypes();
     const open = TY.codes.filter(c => !c.decided).length; $("typesBadge").hidden = !open; $("typesBadge").textContent = open;
-    tyFlash("Saved. The next build uses these choices.", true);
+    tyFlash("Saved. The next weekly update uses these choices.", true);
   } catch(e) {
-    tyFlash("Couldn't save: " + e.message + ". Saving works on the loader computer (http://localhost:8765) for now.", false);
-  }
+    tyFlash("Couldn't save: " + (e.message || e) + ". Reload the page and try again.", false);
+  } finally { btn.disabled = !(Object.keys(TY_PICK).length + Object.keys(TY_NEWKINDS).length); }
 });
 function drawKinds(){
   const groups = tyGroups();
